@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { desc } from "drizzle-orm";
 import { CoachNav } from "@/components/CoachNav";
+import { PrChart } from "@/components/PrChart";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
 import { fmtDate, fmtDuration, fmtPace } from "@/lib/format";
-import { buildRunStats, DAY_PARTS, WEEKDAYS, type RunStats } from "@/lib/run-stats";
+import { buildRunStats, DAY_PARTS, WEEKDAYS, type PersonalRecord, type RunStats } from "@/lib/run-stats";
 import { requirePageSession } from "@/lib/page-auth";
 
 export const metadata: Metadata = { title: "Cijfers | Pulse" };
@@ -35,7 +36,7 @@ function trendLine(stats: RunStats) {
 export default async function StatsPage() {
   await requirePageSession();
   const rows = await db.select().from(activities).orderBy(desc(activities.startDate));
-  const stats = buildRunStats(rows);
+  const stats = buildRunStats(rows.map((row) => ({ id: row.id, startDate: row.startDate, distanceM: row.distanceM, movingTimeS: row.movingTimeS, elevationGainM: row.elevationGainM, avgPaceMinPerKm: row.avgPaceMinPerKm, name: row.name, raw: row.raw })));
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="stats" />
     <header className="p-head"><div><span className="p-overline">JE LOOPCIJFERS</span><h1>Cijfers</h1><p>Totalen, trends, loopdagen en records.</p></div></header>
     {!stats ? <section className="c-empty"><h2>Nog geen runs gevonden.</h2><p>Verbind Strava en synchroniseer je runs om je cijfers te zien.</p><Link href="/runs" className="c-button">Naar mijn runs</Link></section> : <Stats stats={stats} />}
@@ -47,7 +48,7 @@ function Stats({ stats }: { stats: RunStats }) {
   const { journey, fun, records, streaks } = stats;
   const maxYear = Math.max(...stats.years.map((y) => Math.max(y.km, 1)));
   const current = stats.years[stats.years.length - 1];
-  const previous = stats.years.length > 1 ? stats.years[stats.years.length - 2] : null;
+  const previous = stats.years.find((y) => y.year === current.year - 1) ?? null;
   const maxMonth = Math.max(1, ...stats.years.flatMap((y) => y.months));
   const maxCompare = Math.max(1, ...current.months, ...(previous?.months ?? []));
   const maxWeek = Math.max(1, ...stats.trend.weeks.map((w) => w.km));
@@ -97,11 +98,13 @@ function Stats({ stats }: { stats: RunStats }) {
       </div>
     </section>
 
+    <section className="st-section" aria-labelledby="st-prs"><div className="c-section-heading"><div><span className="c-overline">PERSOONLIJKE RECORDS</span><h2 id="st-prs">Je PR&apos;s per afstand.</h2></div></div>
+      {stats.personalRecords.length ? <><div className="pr-list">{stats.personalRecords.map((pr) => <PrCard pr={pr} key={pr.name} />)}</div><p className="st-note">Een PR is de snelste aaneengesloten afstand uit Strava, ook als die onderdeel was van een langere run. Alleen jaren met runs staan erin.</p></> : <p className="st-note">Nog geen Strava-bestpoging gevonden. Open een run om de details te laden.</p>}
+    </section>
+
     <section className="st-section" aria-labelledby="st-records"><div className="c-section-heading"><div><span className="c-overline">RECORDS</span><h2 id="st-records">De prijzenkast.</h2></div></div>
       <div className="st-grid st-grid-3">
         {records.longest && <article className="st-card st-trophy"><span className="st-emoji" aria-hidden>🏅</span><span className="st-card-label">Langste run</span><strong className="st-big">{n1(records.longest.km)} <small>km</small></strong><p>{records.longest.name || "Hardlooptraining"} · {dayDate(records.longest.day)}</p></article>}
-        {records.fastest5k && <article className="st-card st-trophy"><span className="st-emoji" aria-hidden>⚡</span><span className="st-card-label">Snelste run vanaf 5 km</span><strong className="st-big">{fmtPace(records.fastest5k.pace)}</strong><p>{n1(records.fastest5k.km)} km · {dayDate(records.fastest5k.day)}</p></article>}
-        {records.fastest10k && <article className="st-card st-trophy"><span className="st-emoji" aria-hidden>🚀</span><span className="st-card-label">Snelste run vanaf 10 km</span><strong className="st-big">{fmtPace(records.fastest10k.pace)}</strong><p>{n1(records.fastest10k.km)} km · {dayDate(records.fastest10k.day)}</p></article>}
         {records.bestWeek && <article className="st-card st-trophy"><span className="st-emoji" aria-hidden>📅</span><span className="st-card-label">Beste week</span><strong className="st-big">{n1(records.bestWeek.km)} <small>km</small></strong><p>Week vanaf {dayDate(records.bestWeek.from)}</p></article>}
         {records.bestMonth && <article className="st-card st-trophy"><span className="st-emoji" aria-hidden>🗓️</span><span className="st-card-label">Beste maand</span><strong className="st-big">{n0(records.bestMonth.km)} <small>km</small></strong><p>{monthName(records.bestMonth.month)}</p></article>}
         {records.longestTime && <article className="st-card st-trophy"><span className="st-emoji" aria-hidden>⏱️</span><span className="st-card-label">Langste tijd onderweg</span><strong className="st-big">{fmtDuration(records.longestTime.timeS)}</strong><p>{n1(records.longestTime.km)} km · {dayDate(records.longestTime.day)}</p></article>}
@@ -119,4 +122,14 @@ function Stats({ stats }: { stats: RunStats }) {
       <div className="st-buckets"><h3 className="st-sub">Hoe lang loop je meestal?</h3>{stats.buckets.map((b) => <div className="st-hbar" key={b.label}><span>{b.label}</span><div><i style={{ width: `${(b.runs / maxBucket) * 100}%` }} /></div><b>{b.runs}</b></div>)}</div>
     </section>
   </>;
+}
+
+function PrCard({ pr }: { pr: PersonalRecord }) {
+  const gain = pr.improvementS;
+  return <article className="st-card pr-card">
+    <div className="pr-top"><div><span className="st-card-label">{pr.label}</span><strong className="st-big">{fmtDuration(pr.best.timeS)}</strong><p>{fmtPace(pr.best.pace)} · {dayDate(pr.best.day)}{pr.best.runName ? ` · ${pr.best.runName}` : ""}</p></div>
+      <div className="pr-meta"><b>{pr.count}×</b><small>gelopen{gain ? `, laatste PR ${fmtDuration(gain)} sneller` : ""}</small></div></div>
+    {pr.chart ? <><PrChart pr={pr} /><div className="pr-axis"><span>{dayDate(pr.efforts[0].day)}</span><span>{pr.progression.length} {pr.progression.length === 1 ? "record" : "records"}</span><span>{dayDate(pr.efforts[pr.efforts.length - 1].day)}</span></div></> : <small>Te weinig pogingen voor een verloop (minimaal 3).</small>}
+    <table className="pr-years"><thead><tr><th>Jaar</th><th>Beste tijd</th><th>Tempo</th><th>Keer</th></tr></thead><tbody>{pr.years.map((y, i) => { const before = i > 0 ? pr.years[i - 1] : null; const diff = before ? y.timeS - before.timeS : null; return <tr key={y.year} className={y.day === pr.best.day ? "pr-best" : ""}><td>{y.year}</td><td>{fmtDuration(y.timeS)}{diff !== null && Math.abs(diff) >= 1 && <small className={diff < 0 ? "pr-up" : "pr-down"}> {diff < 0 ? "▲" : "▼"} {fmtDuration(Math.abs(diff))}</small>}</td><td>{fmtPace(y.pace)}</td><td>{y.count}</td></tr>; })}</tbody></table>
+  </article>;
 }
