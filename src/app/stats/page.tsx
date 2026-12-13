@@ -125,11 +125,14 @@ function Stats({ stats }: { stats: RunStats }) {
 }
 
 function PrCard({ pr }: { pr: PersonalRecord }) {
-  const gain = pr.improvementS;
+  const { target, sinceFirst } = pr;
+  const fmtGap = (seconds: number) => (seconds < 10 ? seconds.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) : n0(seconds));
   return <article className="st-card pr-card">
     <div className="pr-top"><div><span className="st-card-label">{pr.label}</span><strong className="st-big">{fmtDuration(pr.best.timeS)}</strong><p>{fmtPace(pr.best.pace)} · {dayDate(pr.best.day)}{pr.best.runName ? ` · ${pr.best.runName}` : ""}</p></div>
-      <div className="pr-meta"><b>{pr.count}×</b><small>gelopen{gain ? `, laatste PR ${fmtDuration(gain)} sneller` : ""}</small></div></div>
-    {pr.chart ? <><PrChart pr={pr} /><div className="pr-axis"><span>{dayDate(pr.efforts[0].day)}</span><span>{pr.progression.length} {pr.progression.length === 1 ? "record" : "records"}</span><span>{dayDate(pr.efforts[pr.efforts.length - 1].day)}</span></div></> : <small>Te weinig pogingen voor een verloop (minimaal 3).</small>}
+      <div className="pr-meta"><b>{pr.count}×</b><small>gelopen</small></div></div>
+    {sinceFirst && <p className="pr-progress">Van <b>{fmtDuration(sinceFirst.fromS)}</b> in {sinceFirst.fromDay.slice(0, 4)} naar <b>{fmtDuration(pr.best.timeS)}</b>: <b>{fmtDuration(sinceFirst.gainS)}</b> sneller ({sinceFirst.pct}%).</p>}
+    {target && <div className="pr-goal"><span>Volgende mijlpaal</span><strong>onder {fmtDuration(target.timeS)}</strong><small>Nog {target.gapS < 60 ? `${n0(target.gapS)} seconden` : fmtDuration(target.gapS)}, dat is {fmtGap(target.paceGapS)} sec per km sneller dan nu ({fmtPace(target.pace)}).</small></div>}
+    {pr.chart ? <PrChart pr={pr} /> : <small>Te weinig pogingen voor een grafiek (minimaal 3).</small>}
     <table className="pr-years"><thead><tr><th>Jaar</th><th>Beste tijd</th><th>Tempo</th><th>Keer</th></tr></thead><tbody>{pr.years.map((y, i) => { const before = i > 0 ? pr.years[i - 1] : null; const diff = before ? y.timeS - before.timeS : null; return <tr key={y.year} className={y.day === pr.best.day ? "pr-best" : ""}><td>{y.year}</td><td>{fmtDuration(y.timeS)}{diff !== null && Math.abs(diff) >= 1 && <small className={diff < 0 ? "pr-up" : "pr-down"}> {diff < 0 ? "▲" : "▼"} {fmtDuration(Math.abs(diff))}</small>}</td><td>{fmtPace(y.pace)}</td><td>{y.count}</td></tr>; })}</tbody></table>
   </article>;
 }

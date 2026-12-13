@@ -89,7 +89,7 @@ src/app/goal/page.tsx                   Race countdown and calendar; earliest up
 src/app/goal/actions.ts                Session-protected Server Actions for adding, editing and deleting saved races with validation and revalidation
 src/app/runs/actions.ts                 Authenticated Server Actions: manual Strava sync (syncRunsAction) and setRunKindAction (writes activities.kind_override: race, not_race, easy, long, interval or cleared)
 src/app/runs/[id]/page.tsx              Post-run coach: start/middle/finish/load story, body context card (morning before, load, morning after, Watch form), next step, adjustable chart and split tools Also shows the short verdict, 'Doe dit' and, for runs of 20-22.5 km, the half-marathon time at exactly 21.0975 km
-src/components/PrChart.tsx              Server-rendered SVG: every effort as a dot plus the step line of the record per distance (/stats)
+src/components/PrChart.tsx              Server-rendered SVG per PR distance (/stats): one column per year with runs, y-axis with times, faint dots = attempts, line = best of each year, dashed line = next round-time milestone (MILESTONES in run-stats.ts)
 src/components/AppLogo.tsx              Shared Pulse wordmark used throughout the UI
 src/components/CoachNav.tsx             Client component: shared navigation (desktop top bar from 900px, floating bottom tab bar below, backup utility link and logout) for all six sections; falls back to the pathname when no `active` is passed (loading.tsx); re-tapping the active tab scrolls to top
 src/components/BackupManager.tsx        Client flow for encrypted download, backup inspection, pre-restore safety download and explicit restore confirmation
