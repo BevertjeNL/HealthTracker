@@ -47,6 +47,21 @@ export const PR_DISTANCES = [
   { name: "marathon", label: "Marathon", m: 42195 },
 ] as const;
 
+// Round finish times worth chasing, slowest first. The next milestone is the first one strictly faster than the current record.
+const hm = (h: number, m = 0, sec = 0) => h * 3600 + m * 60 + sec;
+export const MILESTONES: Record<string, number[]> = {
+  "1k": [hm(0, 4, 30), hm(0, 4, 15), hm(0, 4), hm(0, 3, 45), hm(0, 3, 30), hm(0, 3, 15), hm(0, 3)],
+  "1 mile": [hm(0, 8), hm(0, 7, 30), hm(0, 7), hm(0, 6, 30), hm(0, 6), hm(0, 5, 30), hm(0, 5)],
+  "5k": [hm(0, 30), hm(0, 28), hm(0, 27), hm(0, 26), hm(0, 25), hm(0, 24), hm(0, 23), hm(0, 22), hm(0, 21), hm(0, 20)],
+  "10k": [hm(1), hm(0, 58), hm(0, 55), hm(0, 52, 30), hm(0, 50), hm(0, 47, 30), hm(0, 45), hm(0, 42, 30), hm(0, 40)],
+  "15k": [hm(1, 30), hm(1, 25), hm(1, 20), hm(1, 15), hm(1, 10), hm(1, 5), hm(1)],
+  "10 mile": [hm(1, 45), hm(1, 40), hm(1, 35), hm(1, 30), hm(1, 25), hm(1, 20), hm(1, 15), hm(1, 10)],
+  "20k": [hm(2), hm(1, 55), hm(1, 50), hm(1, 45), hm(1, 40), hm(1, 35), hm(1, 30), hm(1, 25), hm(1, 20)],
+  "half-marathon": [hm(2, 15), hm(2, 10), hm(2, 5), hm(2), hm(1, 55), hm(1, 50), hm(1, 45), hm(1, 40), hm(1, 35), hm(1, 30), hm(1, 25), hm(1, 20), hm(1, 15)],
+  "30k": [hm(3, 30), hm(3, 15), hm(3), hm(2, 45), hm(2, 30), hm(2, 15), hm(2)],
+  "marathon": [hm(5), hm(4, 45), hm(4, 30), hm(4, 15), hm(4), hm(3, 45), hm(3, 30), hm(3, 15), hm(3)],
+};
+
 type Effort = { day: string; timeS: number; runName: string | null; runId: number | null };
 const effortsOf = (raw: unknown): Map<string, number> => {
   const found = new Map<string, number>();
@@ -82,12 +97,17 @@ export function buildPersonalRecords(runs: StatRun[], now = new Date()) {
       if (!byYear.has(year) || effort.timeS < byYear.get(year)!.timeS) byYear.set(year, effort);
     }
     const pace = (timeS: number) => timeS / 60 / (distance.m / 1000);
+    const next = (MILESTONES[distance.name] ?? []).find((timeS) => timeS < best.timeS) ?? null;
+    const first = efforts[0];
+    const target = next === null ? null : { timeS: next, gapS: best.timeS - next, pace: pace(next), paceGapS: (pace(best.timeS) - pace(next)) * 60 };
+    // Progress since the first attempt only means something with a real history (3+ attempts).
+    const sinceFirst = efforts.length >= MIN_SAMPLES && first.timeS > best.timeS ? { fromS: first.timeS, fromDay: first.day, gainS: first.timeS - best.timeS, pct: Math.round((1 - best.timeS / first.timeS) * 100) } : null;
     result.push({
       name: distance.name, label: distance.label, distanceM: distance.m, count: efforts.length,
       best: { ...best, pace: pace(best.timeS) },
       improvementS: before ? before.timeS - best.timeS : null, previousBestDay: before?.day ?? null,
       progression: progression.map((effort) => ({ ...effort, pace: pace(effort.timeS) })),
-      efforts, chart: efforts.length >= MIN_SAMPLES,
+      efforts, chart: efforts.length >= MIN_SAMPLES, target, sinceFirst,
       years: [...byYear.entries()].sort((a, b) => a[0] - b[0]).map(([year, effort]) => ({ year, timeS: effort.timeS, pace: pace(effort.timeS), day: effort.day, count: countByYear.get(year) ?? 0 })),
     });
   }

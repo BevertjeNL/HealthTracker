@@ -556,12 +556,24 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .pr-top > div:first-child { display: flex; flex-direction: column; gap: 6px; }
 .pr-meta { text-align: right; display: flex; flex-direction: column; gap: 2px; }
 .pr-meta b { color: #153c2e; font-size: 20px; }
-.pr-chart { width: 100%; height: 120px; display: block; }
-.pr-dot { fill: #9fb5a8; }
-.pr-line { fill: none; stroke: #153c2e; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.pr-progress { margin: 0; color: #28443a; font-size: 15px; line-height: 1.45; }
+.pr-progress b { color: #153c2e; }
+.pr-goal { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; border-radius: 16px; background: #fae39a; color: #153c2e; }
+.pr-goal span { font-size: 11px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.pr-goal strong { font-size: 22px; letter-spacing: -.03em; }
+.pr-goal small { color: #3b5245; font-size: 13px; }
+.pr-chart { width: 100%; height: auto; display: block; }
+.pr-grid { stroke: #e1e6dc; stroke-width: 1; opacity: .55; }
+.pr-axis-label, .pr-year { fill: #56705f; font-size: 11px; }
+.pr-year { font-weight: 800; }
+.pr-target { stroke: #c9892a; stroke-width: 2; stroke-dasharray: 6 5; }
+.pr-target-label { fill: #8a5a0a; font-size: 11px; font-weight: 850; }
+.pr-dot { fill: #b9c9bf; }
+.pr-line { fill: none; stroke: #153c2e; stroke-width: 2.5; stroke-linejoin: round; }
 .pr-rec { fill: #153c2e; }
-.pr-rec-now { fill: #f2c14e; stroke: #153c2e; stroke-width: 2; }
-.pr-axis { display: flex; justify-content: space-between; color: #56705f; font-size: 12px; }
+.pr-rec-now { fill: #f2c14e; stroke: #153c2e; stroke-width: 2.5; }
+.pr-point-label { fill: #28443a; font-size: 12px; font-weight: 800; }
+.pr-point-best { fill: #153c2e; font-size: 14px; }
 .pr-years { width: 100%; border-collapse: collapse; font-size: 14px; }
 .pr-years th { padding: 4px 6px; color: #56705f; font-size: 11px; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
 .pr-years td { padding: 6px; border-top: 1px solid #e1e6dc; color: #28443a; }

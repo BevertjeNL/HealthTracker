@@ -271,11 +271,18 @@
 .st-trophy { background: #1b201d; border: 2px solid #e9c46e; }
 .pr-card { background: #1b201d; border: 2px solid #e9c46e; }
 .pr-meta b { color: #e0f2eb; }
-.pr-dot { fill: #a6b8ae; }
+.pr-progress { color: #d7e5e0; }
+.pr-progress b { color: #e0f2eb; }
+.pr-goal { background: #443a1a; color: #e0f2eb; }
+.pr-goal small { color: #cad7d0; }
+.pr-axis-label, .pr-year { fill: #b6c4bb; }
+.pr-target { stroke: #dcb985; }
+.pr-target-label { fill: #f2d7aa; }
 .pr-line { stroke: #e0f2eb; }
 .pr-rec { fill: #e0f2eb; }
 .pr-rec-now { fill: #e9c46e; stroke: #e0f2eb; }
-.pr-axis { color: #b6c4bb; }
+.pr-point-label { fill: #d7e5e0; }
+.pr-point-best { fill: #e0f2eb; }
 .pr-years th { color: #b6c4bb; }
 .pr-years td { border-top: 1px solid #303a35; color: #d7e5e0; }
 .pr-years .pr-best td { color: #e0f2eb; }

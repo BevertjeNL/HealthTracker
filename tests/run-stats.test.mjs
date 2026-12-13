@@ -130,3 +130,25 @@ test("personal records ignore runs without usable best efforts and future runs",
   const prs = buildPersonalRecords([run("2026-01-01T08:00:00Z", 10), withEfforts("2026-10-18T08:00:00Z", [["5K", 1000]]), withEfforts("2026-02-01T08:00:00Z", [["5K", -3], ["10K", 3000]])], NOW);
   assert.deepEqual(prs.map((p) => p.name), ["10k"]);
 });
+
+test("personal records: next milestone and progress since the first attempt", () => {
+  const prs = buildPersonalRecords([
+    withEfforts("2024-03-01T08:00:00Z", [["Half-Marathon", 8100], ["5K", 1700]]),
+    withEfforts("2025-03-01T08:00:00Z", [["Half-Marathon", 6700]]),
+    withEfforts("2026-03-01T08:00:00Z", [["Half-Marathon", 6607], ["5K", 1500]]),
+  ], NOW);
+  const half = prs.find((p) => p.name === "half-marathon");
+  assert.equal(half.target.timeS, 6600); // 1:50:00 is the first round time faster than 1:50:07
+  assert.equal(half.target.gapS, 7);
+  assert.ok(half.target.paceGapS > 0 && half.target.paceGapS < 1);
+  assert.equal(half.sinceFirst.gainS, 1493);
+  assert.equal(half.sinceFirst.pct, 18);
+  const five = prs.find((p) => p.name === "5k");
+  assert.equal(five.sinceFirst, null); // only two attempts
+  assert.equal(five.target.timeS, 1440);
+});
+
+test("no milestone is offered once the record beats the fastest one listed", () => {
+  const prs = buildPersonalRecords([withEfforts("2026-03-01T08:00:00Z", [["1k", 150]])], NOW);
+  assert.equal(prs[0].target, null);
+});
