@@ -269,6 +269,18 @@
 .st-c5 { background: #361825; }
 .st-c6 { background: #1e1932; }
 .st-trophy { background: #1b201d; border: 2px solid #e9c46e; }
+.pr-card { background: #1b201d; border: 2px solid #e9c46e; }
+.pr-meta b { color: #e0f2eb; }
+.pr-dot { fill: #a6b8ae; }
+.pr-line { stroke: #e0f2eb; }
+.pr-rec { fill: #e0f2eb; }
+.pr-rec-now { fill: #e9c46e; stroke: #e0f2eb; }
+.pr-axis { color: #b6c4bb; }
+.pr-years th { color: #b6c4bb; }
+.pr-years td { border-top: 1px solid #303a35; color: #d7e5e0; }
+.pr-years .pr-best td { color: #e0f2eb; }
+.pr-up { color: #adebd5; }
+.pr-down { color: #d58787; }
 .st-delta-up { background: #1a4b39; color: #cce480; }
 .st-delta-down { background: #ee724e; color: #ffffff; }
 .st-delta-flat { background: rgba(27, 32, 29, 0.7); color: #cad7d0; }

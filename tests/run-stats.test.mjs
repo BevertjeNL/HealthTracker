@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildRunStats, weekdayIndex } from "../src/lib/run-stats.ts";
+import { buildPersonalRecords, buildRunStats, weekdayIndex } from "../src/lib/run-stats.ts";
 
 const run = (iso, km, extra = {}) => ({ startDate: new Date(iso), distanceM: km * 1000, movingTimeS: km * 360, elevationGainM: 10, avgPaceMinPerKm: 6, name: "Run", ...extra });
 const NOW = new Date("2026-10-17T10:00:00Z"); // a Saturday
@@ -74,8 +74,6 @@ test("favourite weekday, day part and records", () => {
   assert.equal(stats.favoriteWeekday, 5);
   assert.equal(stats.favoriteDayPart, 0);
   assert.equal(stats.records.longest.km, 21.5);
-  assert.equal(stats.records.fastest5k.km, 12);
-  assert.equal(stats.records.fastest10k.km, 12);
   assert.equal(stats.records.climb.elev, 120);
   assert.equal(stats.persona, null);
   assert.equal(stats.buckets.at(-1).runs, 1);
@@ -95,4 +93,40 @@ test("heatmap covers 53 weeks of 7 days and marks future days", () => {
   assert.equal(stats.heatmap[52][0].day, "2026-10-12");
   assert.equal(stats.heatmap[52][4].level, 2);
   assert.equal(stats.heatmap[52][6].future, true);
+});
+
+const withEfforts = (iso, efforts) => run(iso, 10, { raw: { best_efforts: efforts.map(([name, time]) => ({ name, elapsed_time: time })) } });
+
+test("years without any run stay out of the year overviews, the current year stays", () => {
+  const stats = buildRunStats([run("2020-05-05T08:00:00Z", 5), run("2024-03-05T08:00:00Z", 5)], NOW);
+  assert.deepEqual(stats.years.map((y) => y.year), [2020, 2024, 2026]);
+});
+
+test("a whole missing calendar year is not reported as the longest break", () => {
+  const stats = buildRunStats([run("2020-05-05T08:00:00Z", 5), run("2024-03-05T08:00:00Z", 5), run("2024-03-20T08:00:00Z", 5)], NOW);
+  assert.equal(stats.streaks.longestBreak.days, 14);
+});
+
+test("personal records: best per distance, record progression and year bests", () => {
+  const prs = buildPersonalRecords([
+    withEfforts("2024-03-01T08:00:00Z", [["5K", 1700], ["10K", 3600]]),
+    withEfforts("2024-06-01T08:00:00Z", [["5K", 1750]]),
+    withEfforts("2025-03-01T08:00:00Z", [["5k", 1600], ["Half-Marathon", 7800]]),
+    withEfforts("2025-09-01T08:00:00Z", [["5K", 1500]]),
+  ], NOW);
+  const five = prs.find((p) => p.name === "5k");
+  assert.equal(five.best.timeS, 1500);
+  assert.equal(five.count, 4);
+  assert.deepEqual(five.progression.map((e) => e.timeS), [1700, 1600, 1500]);
+  assert.equal(five.improvementS, 100);
+  assert.deepEqual(five.years.map((y) => [y.year, y.timeS, y.count]), [[2024, 1700, 2], [2025, 1500, 2]]);
+  assert.equal(five.chart, true);
+  assert.equal(prs.find((p) => p.name === "10k").chart, false);
+  assert.equal(prs.find((p) => p.name === "half-marathon").best.timeS, 7800);
+  assert.equal(prs.find((p) => p.name === "marathon"), undefined);
+});
+
+test("personal records ignore runs without usable best efforts and future runs", () => {
+  const prs = buildPersonalRecords([run("2026-01-01T08:00:00Z", 10), withEfforts("2026-10-18T08:00:00Z", [["5K", 1000]]), withEfforts("2026-02-01T08:00:00Z", [["5K", -3], ["10K", 3000]])], NOW);
+  assert.deepEqual(prs.map((p) => p.name), ["10k"]);
 });

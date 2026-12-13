@@ -6,6 +6,8 @@ export type StatRun = {
   elevationGainM: number | null;
   avgPaceMinPerKm: number | null;
   name?: string | null;
+  id?: number;
+  raw?: unknown;
 };
 
 const DAY = 86_400_000;
@@ -36,6 +38,62 @@ export const LANDMARKS = [
   { name: "Kaapstad", km: 9650 }, { name: "Sydney", km: 16600 }, { name: "een rondje om de aarde", km: 40075 }, { name: "de maan", km: 384400 },
 ] as const;
 const MONTH_SHORT = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+
+// Strava best efforts: fastest stretch of a given distance inside any run. Names as Strava sends them, compared case-insensitively.
+export const PR_DISTANCES = [
+  { name: "1k", label: "1 km", m: 1000 }, { name: "1 mile", label: "1 mijl", m: 1609.344 }, { name: "5k", label: "5 km", m: 5000 },
+  { name: "10k", label: "10 km", m: 10000 }, { name: "15k", label: "15 km", m: 15000 }, { name: "10 mile", label: "10 mijl", m: 16093.44 },
+  { name: "20k", label: "20 km", m: 20000 }, { name: "half-marathon", label: "Halve marathon", m: 21097.5 }, { name: "30k", label: "30 km", m: 30000 },
+  { name: "marathon", label: "Marathon", m: 42195 },
+] as const;
+
+type Effort = { day: string; timeS: number; runName: string | null; runId: number | null };
+const effortsOf = (raw: unknown): Map<string, number> => {
+  const found = new Map<string, number>();
+  const list = raw && typeof raw === "object" ? (raw as { best_efforts?: unknown }).best_efforts : null;
+  if (!Array.isArray(list)) return found;
+  for (const effort of list) {
+    if (!effort || typeof effort !== "object") continue;
+    const { name, elapsed_time: time } = effort as { name?: unknown; elapsed_time?: unknown };
+    if (typeof name !== "string" || typeof time !== "number" || !Number.isFinite(time) || time <= 0) continue;
+    const key = name.trim().toLowerCase();
+    if (!found.has(key) || time < found.get(key)!) found.set(key, time);
+  }
+  return found;
+};
+
+// Personal records per distance with how the record developed. A distance needs at least one effort; the development chart needs 3.
+export function buildPersonalRecords(runs: StatRun[], now = new Date()) {
+  const sorted = runs.filter((run) => run.startDate.getTime() <= now.getTime()).sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
+  const perRun = sorted.map((run) => ({ day: localDay(run.startDate), name: run.name ?? null, id: run.id ?? null, efforts: effortsOf(run.raw) }));
+  const result = [];
+  for (const distance of PR_DISTANCES) {
+    const efforts: Effort[] = perRun.flatMap((run) => (run.efforts.has(distance.name) ? [{ day: run.day, timeS: run.efforts.get(distance.name)!, runName: run.name, runId: run.id }] : []));
+    if (!efforts.length) continue;
+    const progression: Effort[] = [];
+    for (const effort of efforts) if (!progression.length || effort.timeS < progression[progression.length - 1].timeS) progression.push(effort);
+    const best = progression[progression.length - 1];
+    const before = progression.length > 1 ? progression[progression.length - 2] : null;
+    const byYear = new Map<number, Effort>();
+    const countByYear = new Map<number, number>();
+    for (const effort of efforts) {
+      const year = Number(effort.day.slice(0, 4));
+      countByYear.set(year, (countByYear.get(year) ?? 0) + 1);
+      if (!byYear.has(year) || effort.timeS < byYear.get(year)!.timeS) byYear.set(year, effort);
+    }
+    const pace = (timeS: number) => timeS / 60 / (distance.m / 1000);
+    result.push({
+      name: distance.name, label: distance.label, distanceM: distance.m, count: efforts.length,
+      best: { ...best, pace: pace(best.timeS) },
+      improvementS: before ? before.timeS - best.timeS : null, previousBestDay: before?.day ?? null,
+      progression: progression.map((effort) => ({ ...effort, pace: pace(effort.timeS) })),
+      efforts, chart: efforts.length >= MIN_SAMPLES,
+      years: [...byYear.entries()].sort((a, b) => a[0] - b[0]).map(([year, effort]) => ({ year, timeS: effort.timeS, pace: pace(effort.timeS), day: effort.day, count: countByYear.get(year) ?? 0 })),
+    });
+  }
+  return result;
+}
+export type PersonalRecord = ReturnType<typeof buildPersonalRecords>[number];
 
 type Item = { day: string; dn: number; km: number; timeS: number; elev: number; pace: number | null; hour: number; name: string | null };
 type Window = { km: number; runs: number; days: number };
@@ -119,6 +177,8 @@ export function buildRunStats(runs: StatRun[], now = new Date()) {
   const years = [] as { year: number; km: number; ytdKm: number; runs: number; runDays: number; timeS: number; elev: number; avgPace: number | null; longestKm: number; avgKmPerRun: number; avgKmPerWeek: number; months: number[] }[];
   for (let year = firstYear; year <= ty; year++) {
     const list = items.filter((item) => item.day.startsWith(`${year}-`));
+    // Years without a single run (no Strava data, e.g. 2021 to 2023) stay out of the overviews; the current year always shows.
+    if (!list.length && year !== ty) continue;
     const km = sumKm(list);
     const timeS = list.reduce((sum, item) => sum + item.timeS, 0);
     const cut = dayNumberOf(year, tm, Math.min(td, daysInMonth(year, tm)));
@@ -196,6 +256,8 @@ export function buildRunStats(runs: StatRun[], now = new Date()) {
   let longestBreak = { days: 0, from: 0, to: 0 };
   for (let i = 1; i < runDays.length; i++) {
     const gap = runDays[i] - runDays[i - 1] - 1;
+    // A gap that spans a whole calendar year without runs is missing data, not a break.
+    if (Number(dayText(runDays[i]).slice(0, 4)) - Number(dayText(runDays[i - 1]).slice(0, 4)) >= 2) continue;
     if (gap > longestBreak.days) longestBreak = { days: gap, from: runDays[i - 1], to: runDays[i] };
   }
   const thisYear = years[years.length - 1];
@@ -206,7 +268,6 @@ export function buildRunStats(runs: StatRun[], now = new Date()) {
   const longest = items.reduce((best, item) => (item.km > best.km ? item : best), items[0]);
   const longestTime = items.reduce((best, item) => (item.timeS > best.timeS ? item : best), items[0]);
   const climb = items.reduce((best, item) => (item.elev > best.elev ? item : best), items[0]);
-  const fastestFrom = (minKm: number) => items.filter((item) => item.km >= minKm && item.pace && item.pace > 0).reduce<Item | null>((best, item) => (!best || item.pace! < best.pace! ? item : best), null);
   const bestDay = groupMax(items, (item) => item.dn);
   const bestWeek = groupMax(items, (item) => weekIndex(item.dn));
   const bestMonth = groupMax(items, (item) => item.day.slice(0, 7));
@@ -240,12 +301,12 @@ export function buildRunStats(runs: StatRun[], now = new Date()) {
       thisYearRunDays: thisYear.runDays, thisYearShare: daysThisYear > 0 ? thisYear.runDays / daysThisYear : 0,
     },
     records: {
-      longest: record(longest), longestTime: record(longestTime), climb: climb.elev > 0 ? record(climb) : null, fastest5k: record(fastestFrom(5)), fastest10k: record(fastestFrom(10)),
+      longest: record(longest), longestTime: record(longestTime), climb: climb.elev > 0 ? record(climb) : null,
       bestDay: bestDay && { day: dayText(Number(bestDay.key)), km: bestDay.km },
       bestWeek: bestWeek && { from: dayText(Number(bestWeek.key) * 7 - 3), km: bestWeek.km },
       bestMonth: bestMonth && { month: String(bestMonth.key), km: bestMonth.km },
     },
-    buckets, journey,
+    personalRecords: buildPersonalRecords(runs, now), buckets, journey,
     fun: { marathons: totalKm / 42.195, everests: totalElev / 8849, daysOnTheMove: totalTimeS / 86_400, earthPct: (totalKm / 40075) * 100 },
     persona,
   };
