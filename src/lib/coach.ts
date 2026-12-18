@@ -2,6 +2,7 @@ import type { activities, healthMetrics } from "@/db/schema";
 import { buildTrainingAdvice } from "./insights.ts";
 import { buildRecoverySummary, dayDifference, isUsableRecoveryValue } from "./recovery.ts";
 import { analyzePacing, buildRunDigest, classifyRun, compareToSimilar, KIND_LABEL, lapsAreDistinct, parseKmSplits, parseLaps, runIntent, toAnalysisRun } from "./run-analysis.ts";
+import { assessIntervalSession, detectTimedIntervals } from "./interval-session.ts";
 import { buildRunLesson } from "./run-lesson.ts";
 import { assessPaceReserve, estimatePaceZones, paceRangeText, prescribeNextRun, restDaysAfter } from "./run-prescription.ts";
 import { analyzeSleep } from "./sleep.ts";
@@ -65,7 +66,8 @@ function healthSignal(rows: Health[], date: string, key: "hrvMs" | "restingHeart
 }
 function shiftDate(date: string, days: number) { const value = new Date(`${date}T12:00:00Z`); value.setUTCDate(value.getUTCDate() + days); return value.toISOString().slice(0, 10); }
 
-export function buildPostRunCoach(run: Activity, allRuns: Activity[], health: Health[]) {
+/** weeksToRace: weeks until the next half marathon, null when none is planned. */
+export function buildPostRunCoach(run: Activity, allRuns: Activity[], health: Health[], weeksToRace: number | null = null) {
   const analysisRun = toAnalysisRun(run);
   const kind = classifyRun(analysisRun);
   const runDate = dateInAmsterdam(run.startDate);
@@ -109,7 +111,10 @@ export function buildPostRunCoach(run: Activity, allRuns: Activity[], health: He
   const nextStep = bothAdverse ? "Neem minstens één rustige dag. Loop pas weer stevig als je hersteld bent."
     : `${lead}${next.title}. ${next.detail}`;
   const healthAfterDate = [hrv.afterDate, restingHr.afterDate].filter((date): date is string => date != null).sort()[0] ?? null;
-  const lesson = buildRunLesson(kind, digest, pacing, nextStep, reserve);
+  const zones = estimatePaceZones(history, nextDay);
+  const session = kind === "interval" ? detectTimedIntervals(analysisRun.raw) : null;
+  const intervalAssessment = session ? assessIntervalSession(session, { weeksToRace, thresholdPaceSec: zones?.reliable ? zones.threshold : null, tenKPaceSec: zones?.reliable ? zones.tenKPaceSec : null }) : null;
+  const lesson = buildRunLesson(kind, digest, pacing, nextStep, reserve, intervalAssessment);
   return { kind, runDate, digest, pacing, reserve, comparison, lesson, hrv, restingHr, recoveryTitle, recoveryText, nextStep, evidence, healthAfterDate, hasHealthOnRunDay: hrv.onDay != null || restingHr.onDay != null };
 }
 

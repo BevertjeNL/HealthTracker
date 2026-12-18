@@ -5,6 +5,7 @@ import type { activities } from "@/db/schema";
 // Pure functions only, so everything is testable with `node --test`.
 // Every aggregate/trend needs at least MIN_SAMPLES data points (see CLAUDE.md).
 
+import { detectTimedIntervals } from "./interval-session.ts";
 import { coreSegments, detectStructure, segmentRange, type RunStructure, type StructureSegment } from "./run-structure.ts";
 
 type Activity = typeof activities.$inferSelect;
@@ -59,7 +60,16 @@ export function toAnalysisRun(row: Activity): AnalysisRun {
 /** race / not_race are the original choices; easy, long and interval state what kind of training it was. */
 export type KindOverride = "race" | "not_race" | "easy" | "long" | "interval";
 export const KIND_OVERRIDES: readonly KindOverride[] = ["race", "not_race", "easy", "long", "interval"];
-type KindInput = { name?: string | null; workoutType?: number | null; distanceM?: number | null; kindOverride?: string | null };
+type KindInput = { name?: string | null; workoutType?: number | null; distanceM?: number | null; kindOverride?: string | null; raw?: Record<string, unknown> | null };
+
+// Watch workouts upload without a Strava label: regular fast/recovery laps are the evidence. Cached per raw object because classifyRun runs in loops.
+const lapIntervalCache = new WeakMap<object, boolean>();
+const lapIntervals = (raw: Record<string, unknown> | null | undefined) => {
+  if (!raw) return false;
+  let found = lapIntervalCache.get(raw);
+  if (found === undefined) { found = detectTimedIntervals(raw) != null; lapIntervalCache.set(raw, found); }
+  return found;
+};
 
 const RACE_NAME = /wedstrijd|\brace\b|parkrun|marathon|\b(5|10)\s?k\b|\b(5|10)\s?km\s+(loop|run)\b|loop\s+\d+\s?km\s+wedstrijd/i;
 const NOT_RACE_NAME = /training|pace|tempo|rustig|herstel|easy|warming|cooling|simulat|voorbereiding/i;
@@ -73,6 +83,7 @@ export function classifyRun(run: KindInput): RunKind {
     if (RACE_NAME.test(name) && !NOT_RACE_NAME.test(name)) return "race";
   }
   if (run.workoutType === 3 || /interval|tempo|fartlek|threshold|drempel|repetition|heuvel/.test(name)) return "interval";
+  if (run.workoutType !== 2 && lapIntervals(run.raw)) return "interval";
   if (run.workoutType === 2 || /lange|long run|duurloop lang/.test(name) || (run.distanceM ?? 0) >= 14000) return "long";
   return "easy";
 }
@@ -80,13 +91,14 @@ export function classifyRun(run: KindInput): RunKind {
 export const isRace = (run: KindInput) => classifyRun(run) === "race";
 
 /** Where the type of a run comes from, so the app can say it and the athlete can correct it. */
-export type KindSource = "keuze" | "strava" | "naam" | "afstand";
-export const KIND_SOURCE_LABEL: Record<KindSource, string> = { keuze: "jouw keuze", strava: "Strava-label", naam: "de naam van de run", afstand: "de afstand (geen label of keuze)" };
+export type KindSource = "keuze" | "strava" | "naam" | "rondes" | "afstand";
+export const KIND_SOURCE_LABEL: Record<KindSource, string> = { keuze: "jouw keuze", strava: "Strava-label", naam: "de naam van de run", rondes: "de snelle en rustige rondes van je horloge", afstand: "de afstand (geen label of keuze)" };
 export function kindSource(run: KindInput): KindSource {
   const name = (run.name ?? "").toLowerCase();
   if (run.kindOverride && (KIND_OVERRIDES as readonly string[]).includes(run.kindOverride)) return "keuze";
   if (run.workoutType === 1 || run.workoutType === 2 || run.workoutType === 3) return "strava";
   if (RACE_NAME.test(name) || /interval|tempo|fartlek|threshold|drempel|repetition|heuvel|lange|long run|duurloop lang/.test(name)) return "naam";
+  if (run.workoutType !== 2 && lapIntervals(run.raw)) return "rondes";
   return "afstand";
 }
 
@@ -103,6 +115,7 @@ export function runIntent(run: KindInput): RunIntent {
   if (run.workoutType === 3) return "structured";
   if (run.workoutType === 1 || run.workoutType === 2) return "steady";
   if (/interval|tempo|fartlek|threshold|drempel|repetition|heuvel/.test(name)) return "structured";
+  if (run.workoutType !== 2 && lapIntervals(run.raw)) return "structured";
   return "unknown";
 }
 

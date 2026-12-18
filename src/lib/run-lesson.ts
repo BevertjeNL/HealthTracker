@@ -1,8 +1,9 @@
 import { formatPaceSec, type DigestRow, type PacingAnalysis, type RunKind } from "./run-analysis.ts";
 import { coreSegments, segmentRange } from "./run-structure.ts";
 import type { PaceReserve } from "./run-prescription.ts";
+import type { IntervalAssessment, IntervalPlan } from "./interval-session.ts";
 
-export type RunLesson = { headline: string; meaning: string; keep: string; improve: string; nextRun: string; tone: "good" | "warning" | "critical" };
+export type RunLesson = { headline: string; meaning: string; keep: string; improve: string; nextRun: string; tone: "good" | "warning" | "critical"; /** Only for recognised interval sessions: set-up of the next one and the long-term line. */ intervalPlan?: IntervalPlan };
 
 const pace = (sec: number) => `${formatPaceSec(sec)}/km`;
 const withHr = (hr: number | null) => (hr != null ? ` (hartslag ${Math.round(hr)})` : "");
@@ -41,7 +42,8 @@ function structureLesson(pacing: PacingAnalysis, nextStep: string): RunLesson {
   return { headline: shapeHeadline, meaning: facts, keep, improve, nextRun: nextStep, tone: watch ? "warning" : "good" };
 }
 
-export function buildRunLesson(kind: RunKind, digest: DigestRow | null | undefined, pacing: PacingAnalysis | null, nextStep: string, reserve: PaceReserve | null = null): RunLesson {
+export function buildRunLesson(kind: RunKind, digest: DigestRow | null | undefined, pacing: PacingAnalysis | null, nextStep: string, reserve: PaceReserve | null = null, interval: IntervalAssessment | null = null): RunLesson {
+  if (kind === "interval" && interval) return { headline: interval.headline, meaning: interval.meaning, keep: interval.keep, improve: interval.improve, nextRun: nextStep, tone: interval.tone, intervalPlan: interval.plan };
   const start = pacing?.firstUnitDeltaSec;
   const fade = pacing?.splitDiffSec;
   const even = pacing ? formatPaceSec((pacing.firstHalfPaceSec + pacing.secondHalfPaceSec) / 2) : "";
