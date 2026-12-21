@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { desc, gte, sql } from "drizzle-orm";
 import { BalanceChart } from "@/components/BalanceChart";
+import Link from "next/link";
 import { CoachNav } from "@/components/CoachNav";
 import { DotTrend } from "@/components/DotTrend";
 import { ResponseBars } from "@/components/ResponseBars";
@@ -27,9 +28,9 @@ export default async function FormPage() {
   const recent4 = weeks.slice(-4);
   const loadValid = weeks.filter((week) => week.runs > 0).length >= 3;
 
-  return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="form" />
+  return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="body" />
     <header className="p-head">
-      <div><span className="p-overline">TRAINING × APPLE HEALTH</span><h1>Je vorm</h1><p>Belasting, herstel en fitness naast elkaar.</p></div>
+      <div><Link href="/lichaam" className="p-headlink">← Je lichaam</Link><span className="p-overline">DIEPGANG · TRAINING × APPLE HEALTH</span><h1>Je vorm</h1><p>Belasting, herstel en fitness naast elkaar.</p></div>
       <div className="p-head-note">{body.latestHealthDate ? <>Health t/m <b>{fmtDay(body.latestHealthDate, true)}</b>{body.healthAgeDays != null && body.healthAgeDays >= 2 ? ` · ${body.healthAgeDays} dagen oud` : ""}</> : "Geen Health-data"}</div>
     </header>
 

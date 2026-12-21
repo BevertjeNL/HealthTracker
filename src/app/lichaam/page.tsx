@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
-import { asc, gte, sql } from "drizzle-orm";
+import Link from "next/link";
+import { asc, desc, gte, sql } from "drizzle-orm";
+import { AdviceCard } from "@/components/AdviceCard";
 import { BodyAlert } from "@/components/BodyAlert";
 import { CoachNav } from "@/components/CoachNav";
 import { MetricExplorer, type ExplorerGroup } from "@/components/MetricExplorer";
 import { WeightChartPanel } from "@/components/WeightChartPanel";
 import { db } from "@/db";
-import { healthMetrics } from "@/db/schema";
+import { activities, healthMetrics } from "@/db/schema";
+import { buildAdviceSet } from "@/lib/advice";
 import { fmtDay } from "@/lib/format";
-import { amsterdamDay, buildBodyAlert, daysApart, healthTrend, shiftDay, trendSpec, type HealthKey, type HealthTrend } from "@/lib/training-health";
+import { amsterdamDay, buildBodyAlert, buildTrainingHealth, daysApart, healthTrend, shiftDay, trendSpec, type HealthKey, type HealthTrend } from "@/lib/training-health";
 import { BODY_KEYS, FORM_KEYS } from "@/lib/training-health";
 import { analyzeSleep } from "@/lib/sleep";
 import { requirePageSession } from "@/lib/page-auth";
@@ -22,10 +25,16 @@ const CONDITIE: HealthKey[] = ["vo2Max", "steps", "exerciseMinutes"]; // gewicht
 
 export default async function BodyPage() {
   await requirePageSession();
-  const rows = await db.select().from(healthMetrics).where(gte(healthMetrics.date, sql<string>`CURRENT_DATE - 800`)).orderBy(asc(healthMetrics.date));
+  const [rows, runs] = await Promise.all([
+    db.select().from(healthMetrics).where(gte(healthMetrics.date, sql<string>`CURRENT_DATE - 800`)).orderBy(asc(healthMetrics.date)),
+    db.select().from(activities).where(gte(activities.startDate, sql<Date>`CURRENT_TIMESTAMP - INTERVAL '400 days'`)).orderBy(desc(activities.startDate)),
+  ]);
   const weightRows = await db.select({ date: healthMetrics.date, weightKg: healthMetrics.weightKg }).from(healthMetrics).where(sql`${healthMetrics.weightKg} is not null`).orderBy(asc(healthMetrics.date));
   const today = amsterdamDay(new Date());
   const sleep = analyzeSleep(rows, today);
+  const training = buildTrainingHealth(runs, rows, new Date());
+  const lastRun = runs[0] ? amsterdamDay(runs[0].startDate) : null;
+  const advice = buildAdviceSet(training, weightRows.filter((row) => row.weightKg != null).map((row) => ({ date: row.date, value: row.weightKg })), lastRun);
   const trends = Object.fromEntries([...BODY_KEYS, ...FORM_KEYS].map((key) => [key, healthTrend(rows, key, today, { seriesDays: 730 })])) as Record<HealthKey, HealthTrend>;
   const alert = buildBodyAlert(BODY_KEYS.map((key) => trends[key]));
   const latest = rows.at(-1)?.date ?? null;
@@ -49,24 +58,30 @@ export default async function BodyPage() {
 
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="body" />
     <header className="p-head">
-      <div><span className="p-overline">APPLE HEALTH</span><h1>Je lichaam</h1><p>Je laatste week naast de vier weken ervoor. Eén meting is geen oordeel.</p></div>
+      <div><span className="p-overline">APPLE HEALTH</span><h1>Je lichaam</h1><p>Hoe je herstelt en waar je gewicht heen gaat, met wat je ermee doet.</p></div>
       <div className="p-head-note">{latest ? <>Laatste data <b>{fmtDay(latest, true)}</b>{ageDays != null && ageDays >= 2 ? ` · ${ageDays} dagen oud` : ""}</> : "Geen Health-data ontvangen"}</div>
     </header>
 
     {alert.level !== "ok" && <BodyAlert alert={alert} healthAgeDays={ageDays} />}
-
     {sleep.concern && <p className="p-notice">{sleep.detail}</p>}
 
-    <MetricExplorer today={today} groups={visibleGroups} />
-
-    <section className="p-section" id="gewicht" aria-label="Gewicht">
-      <WeightChartPanel points={weightRows.map((row) => ({ date: row.date, value: row.weightKg }))} today={today} />
+    <section className="p-section p-advice-grid" aria-label="Analyse en tips">
+      <AdviceCard card={advice.recovery} id="herstel" />
+      <AdviceCard card={advice.weight} id="gewicht" />
     </section>
 
-    <section className="p-section" aria-labelledby="coverage-title">
-      <div className="p-section-head"><div><span className="p-overline">DATAKWALITEIT</span><h2 id="coverage-title">Wat komt er binnen uit Apple Health?</h2></div></div>
+    <details className="p-fold">
+      <summary><span>Alle metingen en grafieken</span><small>{visibleGroups.length + 1} onderdelen</small></summary>
+      <MetricExplorer today={today} groups={visibleGroups} />
+      <section className="p-section" id="gewichtgrafiek" aria-label="Gewichtsgrafiek">
+        <WeightChartPanel points={weightRows.map((row) => ({ date: row.date, value: row.weightKg }))} today={today} />
+      </section>
+      <section className="p-section" aria-labelledby="coverage-title">
+        <div className="p-section-head"><div><span className="p-overline">DATAKWALITEIT</span><h2 id="coverage-title">Wat komt er binnen uit Apple Health?</h2></div></div>
       <div className="p-card p-coverage"><table><thead><tr><th>Meting</th><th>Laatste waarde</th><th>Dagen met data (30 d)</th></tr></thead><tbody>{coverage.map((item) => <tr key={item.key} className={item.age == null || item.age > 14 ? "stale" : ""}><td>{item.label}</td><td>{item.lastDate ? `${fmtDay(item.lastDate, true)} (${item.age === 0 ? "vandaag" : `${item.age} d geleden`})` : "nooit ontvangen"}</td><td>{item.last30}</td></tr>)}</tbody></table></div>
-    </section>
+      </section>
+      <p className="p-fold-link"><Link href="/vorm">Training en herstel naast elkaar: belasting, fitness en verbanden →</Link></p>
+    </details>
     <footer className="c-footer">PULSE / JOUW HARDLOOPCOACH <span>Strava × Apple Health</span></footer>
   </main></div>;
 }
