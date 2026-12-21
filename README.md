@@ -277,3 +277,7 @@ De volledige controle van 18 november 2026 staat in [docs/audit-2026-11-18.md](d
 - De app is ingesteld op `noindex, nofollow`.
 
 Voor de operationele afspraken voor coding agents: zie [CLAUDE.md](CLAUDE.md).
+
+## Werkafspraak met de coderende agent
+
+De eigenaar heeft vastgelegd dat de agent alles in de hele stack zelf aanpast en elke opdracht altijd tot het einde uitvoert met alle wijzigingen: code, tests, documentatie, gegenereerde bestanden (iconen, opstartschermen, `dark.css`), het live Neon-schema (additieve wijzigingen past de agent zelf toe), pull request, merge naar `main`, Vercel-deploy, controle van beide aliassen en een live rooktest. De agent geeft geen stappen terug aan de eigenaar en stopt niet bij een gepushte branch. Vernietigende schemawijzigingen (verwijderen, hernoemen, van type veranderen) vragen eerst om expliciete toestemming. Zie `CLAUDE.md` voor de details.
