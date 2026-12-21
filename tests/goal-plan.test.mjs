@@ -3,7 +3,7 @@ import test from "node:test";
 import { addDays, buildGoalPlan, daysBetween, finishText, parseGoalInput, preparationWeeks, upcomingRaces } from "../src/lib/goal-plan.ts";
 
 const now = new Date("2026-10-07T12:00:00Z");
-const goal = { distanceM: 21097, raceDate: "2026-11-04", targetPaceSecPerKm: 320 };
+const goal = { distanceM: 21097, raceDate: "2026-11-04", targetPaceSecPerKm: 320, name: null };
 const context = { recoveryScore: 75, loadChangePct: 4, generalAdvice: { label: "Rustige duurloop past vandaag", detail: "30–45 min rustig", coach: "Je normale ritme geeft ruimte." } };
 const runs = Array.from({ length: 18 }, (_, index) => ({ startDate: new Date(now.getTime() - (index * 2 + 1) * 86_400_000), distanceM: index % 6 === 0 ? 16000 : 7000, movingTimeS: 2700, avgPaceMinPerKm: 6, name: "Training" }));
 
@@ -159,4 +159,11 @@ test("race day gives a pace plan from the goal pace with a controlled push at th
   assert.match(plan.raceDay.detail, /Km 1–5: 5:23–5:25\/km/);
   assert.match(plan.raceDay.detail, /Km 6–17: 5:20\/km/);
   assert.match(plan.raceDay.detail, /Vanaf km 18: 5:15–5:20\/km/);
+});
+
+test("race name is optional, trimmed, cleaned and length limited", () => {
+  assert.equal(parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07").goal.name, null);
+  assert.equal(parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07", "  NN   Zandvoort\n Halve ").goal.name, "NN Zandvoort Halve");
+  assert.equal(parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07", "   ").goal.name, null);
+  assert.ok(parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07", "x".repeat(61)).error);
 });

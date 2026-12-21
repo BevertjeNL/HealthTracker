@@ -19,7 +19,7 @@ Read the Next.js 16 docs relevant to what you're about to touch, resolved from `
 Files:
 
 ```
-src/db/schema.ts                        Drizzle schema: strava_tokens, activities (incl. nullable kind_override: manual race/not_race choice, never written by sync), health_metrics, training_goals (multiple saved race dates; earliest upcoming is active), login_attempts (hashed source only)
+src/db/schema.ts                        Drizzle schema: strava_tokens, activities (incl. nullable kind_override: manual race/not_race choice, never written by sync), health_metrics, training_goals (multiple saved race dates with optional event name; earliest upcoming is active), login_attempts (hashed source only)
 src/db/index.ts                         Neon client
 src/lib/strava.ts                       Strava OAuth token exchange/refresh + storage; getDetailedActivity() for per-run detail
 src/lib/strava-id.ts                    Exact Strava activity/athlete ID selection: prefer id_str; reject unsafe numeric fallback
@@ -56,7 +56,7 @@ src/lib/login-throttle.ts                Atomic database-backed login limiter ke
 src/lib/page-auth.ts                     Session guard called before every private Server Component page reads data
 src/lib/session.ts                      Session signing/verification and password check
 src/lib/session-server.ts               Cookie-backed server-side session check
-src/lib/backup-format.ts                 Versioned portable app-data archive (activities, health_metrics, training_goals only), gzip + scrypt + AES-256-GCM; no credentials
+src/lib/backup-format.ts                 Versioned portable app-data archive (activities, health_metrics, training_goals only; goal rows may carry an optional name, archives without it stay valid), gzip + scrypt + AES-256-GCM; no credentials
 src/lib/backup-db.ts                     Consistent app-data snapshot and atomic restore through Neon HTTP transaction
 src/lib/backup-sql.ts                    Shared snapshot/digest SQL and guarded restore statements; exercised against isolated PostgreSQL in tests
 src/lib/backup-http.ts                   Backup Origin/session/password checks, bounded requests and short-lived inspection/safety tokens

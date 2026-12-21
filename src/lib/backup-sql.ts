@@ -96,11 +96,11 @@ export function restoreQueries(data: BackupData, expectedSnapshotDigest: string)
     },
     {
       text: `
-        INSERT INTO training_goals (id, distance_m, race_date, target_pace_sec_per_km, updated_at)
-        SELECT id, distance_m, race_date, target_pace_sec_per_km, updated_at
+        INSERT INTO training_goals (id, distance_m, race_date, target_pace_sec_per_km, name, updated_at)
+        SELECT id, distance_m, race_date, target_pace_sec_per_km, name, updated_at
         FROM jsonb_to_recordset($1::jsonb) AS row(
           id integer, distance_m integer, race_date date,
-          target_pace_sec_per_km integer, updated_at timestamptz
+          target_pace_sec_per_km integer, name text, updated_at timestamptz
         )
       `,
       params: [JSON.stringify(data.training_goals)],

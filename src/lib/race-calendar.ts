@@ -6,7 +6,7 @@ import type { PlanDay, SavedRace } from "./goal-plan.ts";
 export type CalendarEntry =
   | { kind: "plan"; tone: PlanDay["tone"]; title: string; detail: string }
   | { kind: "done"; id: number; title: string; km: number }
-  | { kind: "race"; id: number; title: string; distanceM: number; targetPaceSecPerKm: number };
+  | { kind: "race"; id: number; title: string; name: string | null; distanceM: number; targetPaceSecPerKm: number };
 
 export type CalendarDay = { date: string; day: number; inMonth: boolean; isToday: boolean; isPast: boolean; entries: CalendarEntry[] };
 export type CalendarWeek = { days: CalendarDay[]; km: number; runs: number };
@@ -28,7 +28,7 @@ export function shiftMonth(month: string, delta: number) {
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
 
-export function buildCalendarMonth(month: string, today: string, input: { planDays: PlanDay[]; races: Pick<SavedRace, "id" | "raceDate" | "distanceM" | "targetPaceSecPerKm">[]; runs: CalendarRun[] }): CalendarMonth {
+export function buildCalendarMonth(month: string, today: string, input: { planDays: PlanDay[]; races: (Pick<SavedRace, "id" | "raceDate" | "distanceM" | "targetPaceSecPerKm"> & { name?: string | null })[]; runs: CalendarRun[] }): CalendarMonth {
   const first = `${month}-01`;
   const gridStart = addDays(first, -weekday(first));
   const lastOfMonth = addDays(shiftMonthStart(month), -1);
@@ -51,7 +51,7 @@ export function buildCalendarMonth(month: string, today: string, input: { planDa
       const done = runsByDay.get(date) ?? [];
       for (const run of done) entries.push({ kind: "done", id: run.id, title: run.name || "Run", km: run.km });
       const race = races.get(date);
-      if (race) entries.push({ kind: "race", id: race.id, title: race.distanceM === 21097 ? "Halve marathon" : `${race.distanceM / 1000} km`, distanceM: race.distanceM, targetPaceSecPerKm: race.targetPaceSecPerKm });
+      if (race) entries.push({ kind: "race", id: race.id, title: race.name || (race.distanceM === 21097 ? "Halve marathon" : `${race.distanceM / 1000} km`), name: race.name ?? null, distanceM: race.distanceM, targetPaceSecPerKm: race.targetPaceSecPerKm });
       const planned = plan.get(date);
       // Een geplande sessie telt alleen als hij nog komt of als er die dag niets is gelopen; de wedstrijd staat al als eigen vermelding.
       if (planned && planned.tone !== "rest" && planned.tone !== "race" && (date >= today || done.length === 0)) entries.push({ kind: "plan", tone: planned.tone, title: planned.title, detail: planned.detail });

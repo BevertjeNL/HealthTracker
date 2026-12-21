@@ -85,7 +85,7 @@ export default async function Home() {
       </section>
 
       {goalPlan && goal && <section className="p-goalbar" aria-label="Eerstvolgende wedstrijd">
-        <div><span className="p-overline">EERSTVOLGENDE WEDSTRIJD</span><h2><b className="p-goal-count">{goalPlan.daysUntilRace}</b> {goalPlan.daysUntilRace === 1 ? "dag" : "dagen"} tot {goalPlan.distanceLabel.toLowerCase()}</h2><p>{dateText(goal.raceDate)} · {goalPlan.phase === "aanloop" ? `gerichte voorbereiding vanaf ${dateText(goalPlan.preparationStart)}` : `doeltempo ${goalPlan.targetPace}/km`}</p></div>
+        <div><span className="p-overline">EERSTVOLGENDE WEDSTRIJD</span><h2><b className="p-goal-count">{goalPlan.daysUntilRace}</b> {goalPlan.daysUntilRace === 1 ? "dag" : "dagen"} tot {goal.name ?? goalPlan.distanceLabel.toLowerCase()}</h2><p>{dateText(goal.raceDate)} · {goalPlan.phase === "aanloop" ? `gerichte voorbereiding vanaf ${dateText(goalPlan.preparationStart)}` : `doeltempo ${goalPlan.targetPace}/km`}</p></div>
         <Link href="/goal">Naar je kalender →</Link>
       </section>}
       {!goalPlan && <section className="p-goalbar" aria-label="Wedstrijddoel"><div><span className="p-overline">JE WEDSTRIJD</span><h2>Kies je volgende wedstrijd</h2><p>Zet een datum op de kalender en je krijgt een schema vanuit je huidige basis.</p></div><Link href="/goal">Open de kalender →</Link></section>}

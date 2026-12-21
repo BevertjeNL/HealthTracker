@@ -100,6 +100,8 @@ export const trainingGoals = pgTable(
     distanceM: integer("distance_m").notNull(),
     raceDate: date("race_date").notNull(),
     targetPaceSecPerKm: integer("target_pace_sec_per_km").notNull(),
+    // Optional event name ("Venloop", "NN Zandvoort Halve") so the calendar shows which races you are registered for.
+    name: text("name"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [uniqueIndex("training_goals_id_idx").on(table.id)],

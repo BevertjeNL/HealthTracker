@@ -26,7 +26,7 @@ const schema = `
   );
   CREATE TABLE training_goals (
     id integer PRIMARY KEY, distance_m integer NOT NULL, race_date date NOT NULL,
-    target_pace_sec_per_km integer NOT NULL, updated_at timestamptz NOT NULL
+    target_pace_sec_per_km integer NOT NULL, name text, updated_at timestamptz NOT NULL
   );
 `;
 
@@ -55,7 +55,7 @@ function sampleData() {
     }],
     training_goals: [{
       id: 1, distance_m: 10000, race_date: "2027-04-18",
-      target_pace_sec_per_km: 330, updated_at: "2026-11-18T09:00:00.000Z",
+      target_pace_sec_per_km: 330, name: "Synthetische Loop", updated_at: "2026-11-18T09:00:00.000Z",
     }, {
       id: 2, distance_m: 21097, race_date: "2027-10-17",
       target_pace_sec_per_km: 350, updated_at: "2026-11-18T09:00:00.000Z",
@@ -82,18 +82,18 @@ test("restore replaces all three app tables atomically and preserves dates, deta
     await db.exec(`
       INSERT INTO activities (strava_id, start_date) VALUES ('old-run', '2025-01-01T00:00:00Z');
       INSERT INTO health_metrics (date) VALUES ('2025-01-01');
-      INSERT INTO training_goals VALUES (1, 5000, '2025-01-01', 360, '2025-01-01T00:00:00Z');
+      INSERT INTO training_goals (id, distance_m, race_date, target_pace_sec_per_km, updated_at) VALUES (1, 5000, '2025-01-01', 360, '2025-01-01T00:00:00Z');
     `);
     await restore(db, sampleData());
 
     const runs = await db.query("SELECT id, strava_id, kind_override, raw->'splits_metric'->0->>'distance' AS split FROM activities");
     const health = await db.query("SELECT id, date::text AS date, weight_kg FROM health_metrics");
-    const goals = await db.query("SELECT id, race_date::text AS race_date, distance_m FROM training_goals ORDER BY id");
+    const goals = await db.query("SELECT id, race_date::text AS race_date, distance_m, name FROM training_goals ORDER BY id");
     assert.deepEqual(runs.rows, [{ id: 4, strava_id: "synthetic-activity", kind_override: "easy", split: "1000" }]);
     assert.equal(health.rows.length, 1);
     assert.deepEqual({ id: health.rows[0].id, date: health.rows[0].date, weight: health.rows[0].weight_kg },
       { id: 7, date: "2026-11-18", weight: 70.5 });
-    assert.deepEqual(goals.rows, [{ id: 1, race_date: "2027-04-18", distance_m: 10000 }, { id: 2, race_date: "2027-10-17", distance_m: 21097 }]);
+    assert.deepEqual(goals.rows, [{ id: 1, race_date: "2027-04-18", distance_m: 10000, name: "Synthetische Loop" }, { id: 2, race_date: "2027-10-17", distance_m: 21097, name: null }]);
     const exported = (await db.query(BACKUP_READ_SQL)).rows[0].data;
     assert.equal(exported.health_metrics[0].date, "2026-11-18");
     assert.equal(exported.training_goals[0].race_date, "2027-04-18");
@@ -135,7 +135,7 @@ test("a failed restore rolls back the truncation and leaves previous data intact
     await db.exec(`
       INSERT INTO activities (strava_id, start_date) VALUES ('preserve-run', '2025-01-01T00:00:00Z');
       INSERT INTO health_metrics (date) VALUES ('2025-01-01');
-      INSERT INTO training_goals VALUES (1, 5000, '2025-01-01', 360, '2025-01-01T00:00:00Z');
+      INSERT INTO training_goals (id, distance_m, race_date, target_pace_sec_per_km, updated_at) VALUES (1, 5000, '2025-01-01', 360, '2025-01-01T00:00:00Z');
     `);
     const invalid = sampleData();
     invalid.activities.push({ ...invalid.activities[0], id: 5 }); // Duplicate Strava ID violates a unique constraint.
