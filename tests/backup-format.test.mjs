@@ -169,3 +169,14 @@ test("schema, identity and passphrase validation rejects unsafe backups", async 
       (error) => error instanceof BackupFormatError && error.code === "INVALID_DATA");
   }
 });
+
+test("race names round-trip, older archives without a name stay valid, bad names are rejected", async () => {
+  const data = sampleData();
+  data.training_goals.push({ id: 2, distance_m: 21097, race_date: "2027-04-18", target_pace_sec_per_km: 345, name: "Synthetische Halve", updated_at: "2026-11-17T07:30:00.000Z" });
+  data.training_goals.push({ id: 3, distance_m: 5000, race_date: "2027-05-18", target_pace_sec_per_km: 300, name: null, updated_at: "2026-11-17T07:30:00.000Z" });
+  assert.deepEqual((await openBackup(await sealBackup(data, PASSPHRASE), PASSPHRASE)).data, data);
+  data.training_goals[1].name = "x".repeat(61);
+  await assert.rejects(sealBackup(data, PASSPHRASE), BackupFormatError);
+  data.training_goals[1].name = "";
+  await assert.rejects(sealBackup(data, PASSPHRASE), BackupFormatError);
+});

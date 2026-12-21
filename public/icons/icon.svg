@@ -1,11 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Pulse">
-  <rect width="512" height="512" rx="112" fill="#b6ef72"/>
-  <path
-    d="M64 256h96l53-144 96 288 55-144h84"
-    fill="none"
-    stroke="#183e2e"
-    stroke-width="32"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Pulse"><defs><linearGradient id="g" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#1b5e43"/><stop offset="1" stop-color="#0d3023"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><g>
+    <path d="M282 108.3A150 150 0 1 1 115 204.7" fill="none" stroke="#d0ed77" stroke-width="44" stroke-linecap="round"/>
+    <path d="M66 272H186L220 196L262 348L298 246L324 272H446" fill="none" stroke="#f5f4ef" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="115" cy="204.7" r="33" fill="#ee7350" stroke="#0d3023" stroke-width="10"/>
+  </g></svg>

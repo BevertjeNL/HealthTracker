@@ -59,6 +59,8 @@ export type TrainingGoalBackupRow = {
   distance_m: number;
   race_date: string;
   target_pace_sec_per_km: number;
+  /** Absent in archives made before race names existed; restored as NULL. */
+  name?: string | null;
   updated_at: string;
 };
 
@@ -99,6 +101,8 @@ const ACTIVITY_COLUMNS = [
 ] as const;
 const HEALTH_COLUMNS = ["id", "date", ...HEALTH_NUMBER_FIELDS, "raw", "created_at"] as const;
 const GOAL_COLUMNS = ["id", "distance_m", "race_date", "target_pace_sec_per_km", "updated_at"] as const;
+const GOAL_COLUMNS_WITH_NAME = [...GOAL_COLUMNS, "name"] as const;
+const validGoalName = (value: unknown) => value === undefined || value === null || (typeof value === "string" && value.length > 0 && Array.from(value).length <= 60);
 const ISO_UTC = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?Z$/;
 
 type BackupErrorCode = "INVALID_DATA" | "INVALID_PASSPHRASE" | "SIZE_LIMIT" | "INVALID_BACKUP";
@@ -217,7 +221,7 @@ function assertBackupData(value: unknown): asserts value is BackupData {
   }
 
   for (const row of trainingGoals) {
-    if (!isRecord(row) || !hasExactKeys(row, GOAL_COLUMNS) || !isId(row.id) || goalIds.has(row.id) ||
+    if (!isRecord(row) || !(hasExactKeys(row, GOAL_COLUMNS) || hasExactKeys(row, GOAL_COLUMNS_WITH_NAME)) || !validGoalName(row.name) || !isId(row.id) || goalIds.has(row.id) ||
       !Number.isInteger(row.distance_m) || Number(row.distance_m) <= 0 || Number(row.distance_m) > 2_147_483_647 ||
       !isDateOnly(row.race_date) || goalDates.has(row.race_date) ||
       !Number.isInteger(row.target_pace_sec_per_km) || Number(row.target_pace_sec_per_km) <= 0 || Number(row.target_pace_sec_per_km) > 2_147_483_647 ||

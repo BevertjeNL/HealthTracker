@@ -19,7 +19,7 @@ Read the Next.js 16 docs relevant to what you're about to touch, resolved from `
 Files:
 
 ```
-src/db/schema.ts                        Drizzle schema: strava_tokens, activities (incl. nullable kind_override: manual race/not_race choice, never written by sync), health_metrics, training_goals (multiple saved race dates; earliest upcoming is active), login_attempts (hashed source only)
+src/db/schema.ts                        Drizzle schema: strava_tokens, activities (incl. nullable kind_override: manual race/not_race choice, never written by sync), health_metrics, training_goals (multiple saved race dates with optional event name; earliest upcoming is active), login_attempts (hashed source only)
 src/db/index.ts                         Neon client
 src/lib/strava.ts                       Strava OAuth token exchange/refresh + storage; getDetailedActivity() for per-run detail
 src/lib/strava-id.ts                    Exact Strava activity/athlete ID selection: prefer id_str; reject unsafe numeric fallback
@@ -35,6 +35,8 @@ src/lib/metric-guide.ts               Pure plain-language guide per Health metri
 src/lib/recovery.ts                     Readiness/recovery score from HRV, resting HR, cardio recovery and walking HR vs. personal baseline (min. 5 baseline samples, freshness check)
 src/lib/half-marathon.ts                buildHalfMarathonPlan(): phase, progress towards 21.1 km, adjustments and example week from the last 28/42 days of runs
 src/lib/goal-plan.ts                    Pure race-goal validation, upcoming-race sorting, calendar-day arithmetic, preparation start window and rolling training schedule from goal, Strava history, recent split warning and recovery/load context
+src/lib/advice.ts                       Pure analysis + tips: buildRecoveryAdvice (HRV/RHR vs own swing, load balance, alert), buildWeightAdvice (4/12-week averages, kg/week, min. 3 measurements), buildRunAdvice (volume growth, easy/hard share, long run share, fitness), buildAdviceSet() = one call for dashboard, /lichaam and /runs
+src/lib/race-calendar.ts               Pure month grid (Monday first) with done runs, planned sessions and races per day, week km, month parsing/shifting, current week
 src/lib/coach.ts                        Pure coach orchestration: 7-day load versus a 4-week basis, today’s advice and reasons, per-run Strava/Health evidence, post-run recovery comparison, split warning and next step
 src/lib/coach-verdict.ts                Pure colored judgments and concrete actions for load, recovery, goal readiness and each run (no UI renders them since the de-duplication; tests keep them)
 src/lib/next-run.ts                     Pure next-run planner for the dashboard headline: today if a run fits, otherwise the first day ahead where rest days after the last run, load, recovery score and body alert allow it (easyOnly = no long/quality when Health signals ask for calm); with an active goal it takes the first planned session on/after that day. Returns date, title, detail, tone and max. 3 data-based reasons
@@ -54,7 +56,7 @@ src/lib/login-throttle.ts                Atomic database-backed login limiter ke
 src/lib/page-auth.ts                     Session guard called before every private Server Component page reads data
 src/lib/session.ts                      Session signing/verification and password check
 src/lib/session-server.ts               Cookie-backed server-side session check
-src/lib/backup-format.ts                 Versioned portable app-data archive (activities, health_metrics, training_goals only), gzip + scrypt + AES-256-GCM; no credentials
+src/lib/backup-format.ts                 Versioned portable app-data archive (activities, health_metrics, training_goals only; goal rows may carry an optional name, archives without it stay valid), gzip + scrypt + AES-256-GCM; no credentials
 src/lib/backup-db.ts                     Consistent app-data snapshot and atomic restore through Neon HTTP transaction
 src/lib/backup-sql.ts                    Shared snapshot/digest SQL and guarded restore statements; exercised against isolated PostgreSQL in tests
 src/lib/backup-http.ts                   Backup Origin/session/password checks, bounded requests and short-lived inspection/safety tokens
@@ -75,24 +77,27 @@ src/app/loading.tsx                     Instant skeleton with navigation on ever
 src/app/error.tsx, not-found.tsx        Generic Dutch recovery and 404 screens without private error details
 src/app/dark.css                        GENERATED dark theme (prefers-color-scheme: dark) derived from globals/pulse/ios.css by colour role; never edit by hand
 scripts/generate-dark-css.mjs           Generator for dark.css: role-based colour mapping (background/text/border), hand-written dark root tokens and Recharts overrides; `npm run theme:generate`
+scripts/generate-icons.mjs             Draws the app icon in every format with sharp (`npm run icons:generate`); run generate-splash.py afterwards
 scripts/generate-splash.py              Draws the iOS launch images in public/splash (light and dark, portrait) with Pillow
 src/lib/splash-screens.ts               Device list and `appleWebApp.startupImage` entries for those launch images
 public/splash/*                         Generated launch images, one per device size and colour scheme
 tests/dark-theme.test.mjs               dark.css freshness, role mapping, contrast of pastel fills, launch images exist
-src/app/page.tsx                        Coach home: headline = next run (when, what, based on which numbers) from next-run.ts, never 'don't run again today';  body signals (load, HRV, RHR, fitness) from training-health, race bar, latest run with body context (auto loads missing detail), recent runs, data refresh
-src/app/vorm/page.tsx                   Training × Health: weekly km vs HRV/RHR, load balance, fitness trend, response profile, performance links (VO2max, power, weight, steps live on /lichaam only)
-src/app/lichaam/page.tsx                Health trends vs. personal baseline, running form, adjustable weight chart with correction, data-coverage table
+src/app/page.tsx                        Coach home, deliberately short: next run (when, what, based on which numbers), body alert only when needed, "Jouw week" strip (WeekStrip), three advice glances (herstel, gewicht, je runs from advice.ts), race bar, latest run with the lesson only (no tiles, no charts)
+src/app/vorm/page.tsx                   Depth page behind /lichaam (no tab of its own): Training × Health weekly km vs HRV/RHR, load balance, fitness trend, response profile, performance links
+src/app/lichaam/page.tsx                Recovery and weight AdviceCards first (analysis + tips from advice.ts); all metric charts, weight chart and data-coverage table sit in a collapsed "Alle metingen en grafieken" block
 src/app/pulse.css                       Pulse design system v2 (p-* classes, shared series colours, mobile tab bar); globals.css keeps only legacy classes still in use Journal rows: .p-jwrap/.p-jrow with fixed metric columns, .p-racebadge (.maybe), .p-jrow-tag, .p-jrow-confirm, .p-halfcard; --p-on-ink is the text colour on --p-ink fills (white in light, dark in dark)
 src/app/actions.ts                     Authenticated Server Action to update or clear one day's weight while preserving its other Health metrics
 src/app/runs/page.tsx                   Training journal: summary tiles, filters (?type=, ?alle=1: Alles, Wedstrijd = confirmed only, Te bevestigen = name-only race guesses with confirm buttons, Rustig, Lange duur, Interval), one compact row per run (date, race badge, short verdict tag, distance, time, pace, heart rate, load, half-marathon time at 21.0975 km); coach text and 'Doe dit' live on the run page
 src/app/stats/page.tsx                  Read-only "Cijfers" tab: colourful statistics overview (totals, per year/month, comparisons, trend, run days, records, fun facts) built from run-stats.ts
-src/app/goal/page.tsx                   Race countdown and calendar; earliest upcoming race owns the preparation timing and four-week rolling schedule (today's advice lives on the dashboard)
+src/app/goal/page.tsx                   "Kalender" tab: countdown, month calendar (?maand=YYYY-MM&dag=YYYY-MM-DD) with done runs, planned sessions and races; selected-day panel with session text, race edit/delete and add-race form prefilled with that day; race list; preparation assessment
 src/app/goal/actions.ts                Session-protected Server Actions for adding, editing and deleting saved races with validation and revalidation
 src/app/runs/actions.ts                 Authenticated Server Actions: manual Strava sync (syncRunsAction) and setRunKindAction (writes activities.kind_override: race, not_race, easy, long, interval or cleared)
 src/app/runs/[id]/page.tsx              Post-run coach: start/middle/finish/load story, body context card (morning before, load, morning after, Watch form), next step, adjustable chart and split tools Also shows the short verdict, 'Doe dit' and, for runs of 20-22.5 km, the half-marathon time at exactly 21.0975 km
 src/components/PrChart.tsx              Server-rendered SVG per PR distance (/stats): one column per year with runs, y-axis with times, faint dots = attempts, line = best of each year, dashed line = next round-time milestone (MILESTONES in run-stats.ts)
+src/components/{AdviceCard,RaceCalendar,WeekStrip}.tsx
+                                        Advice card/glance, month calendar (server-rendered links, mobile dots) and the dashboard week strip
 src/components/AppLogo.tsx              Shared Pulse wordmark used throughout the UI
-src/components/CoachNav.tsx             Client component: shared navigation (desktop top bar from 900px, floating bottom tab bar below, backup utility link and logout) for all six sections; falls back to the pathname when no `active` is passed (loading.tsx); re-tapping the active tab scrolls to top
+src/components/CoachNav.tsx             Client component: shared navigation (desktop top bar from 900px, floating bottom tab bar below, backup utility link and logout) for the five tabs Vandaag, Lichaam, Runs, Kalender, Cijfers (/vorm belongs to Lichaam); falls back to the pathname when no `active` is passed (loading.tsx); re-tapping the active tab scrolls to top
 src/components/BackupManager.tsx        Client flow for encrypted download, backup inspection, pre-restore safety download and explicit restore confirmation
 src/components/PullToRefresh.tsx        Touch-only pull-to-refresh for the authenticated app (Strava sync at most every 2 min, then router.refresh); leaves charts, sliders, inputs and scrollable tables alone
 src/components/RunLessonCard.tsx        Post-run coaching card: meaning, what to keep, what to improve (the next run lives only on the dashboard)
@@ -111,10 +116,10 @@ src/components/SplitsBackfill.tsx       Journal action to fetch missing detail f
 src/components/SyncButton.tsx           Manual Strava sync on /runs
 src/components/{InteractiveSpark,MetricExplorer}.tsx
                                         Lichaam page: shared period selector, pointer/touch readout per card, detail panel with large chart (7-day mean, normal band, baseline), explanation and tips
-src/components/{Spark,MetricCard,BodyAlert,WeekChart,BalanceChart,DotTrend,ScatterLink,ResponseBars,RunBodyCard}.tsx
-                                        New Training × Health UI: SVG sparkline, baseline metric card, body alert, Recharts week/balance charts, efficiency dots, correlation scatter, response bars, per-run body card
+src/components/{BodyAlert,WeekChart,BalanceChart,DotTrend,ScatterLink,ResponseBars,RunBodyCard}.tsx
+                                        Training × Health UI: body alert, Recharts week/balance charts, efficiency dots, correlation scatter, response bars, per-run body card
 scripts/import-apple-health-export.mjs  One-off gap fill from an Apple Health export.zip: all 19 mapped metrics, fills only NULL columns (COALESCE, existing values win), same plausibility ranges/unit normalisation as the ingest route, steps/energy take the highest single source per day (no phone+watch double count); --dry-run prints counts only
-public/icons/*                          SVG, PNG and maskable PWA icons
+public/icons/*                          App icon (progress ring + heartbeat + coral runner dot): SVG, PNG and maskable PWA icons, generated by scripts/generate-icons.mjs
 public/favicon.ico                      Multi-size browser favicon
 public/apple-touch-icon.png             Apple home-screen/bookmark icon
 public/safari-pinned-tab.svg            Safari pinned-tab mask icon
@@ -145,6 +150,8 @@ tests/weight-periods.test.mjs            Period averages, stable threshold, mini
 tests/weight-trend.test.mjs            Smoothing dampens daily changes without adding unmeasured dates or bridging sparse gaps
 tests/metric-guide.test.mjs              Personal-swing severity, badge labels, explanations without baseline and for stale data
 tests/training-health.test.mjs         Load model, 28-day balance gate, baseline/stale handling, fitness windows, response profile, correlation minimums, body alert, run body context, readiness from the day before in own swings (run-day readings ignored)
+tests/advice.test.mjs                  Recovery/weight/run advice tones, minimum samples, tip caps
+tests/race-calendar.test.mjs           Month grid shape, month navigation and validation, entries per day
 vercel.json                             Daily cron hitting /api/strava/sync (05:00 UTC)
 drizzle.config.ts                       Points at src/db/schema.ts, reads DATABASE_URL
 ```
@@ -225,6 +232,8 @@ Run all of these, in order, before telling the user a change is finished:
 ## Definition of done
 
 A change is done when: audit, lint, typecheck, tests and build pass; it has been committed on a feature branch, reviewed through a pull request, merged into `main`, deployed to production, and the changed behavior has been verified on the live URL; CI is green; any schema change has the required constraints and is applied to the live Neon database; no health data or secrets appear in logs/errors/commits; and both README.md and this architecture list are current. If a live integration cannot be exercised, report that limitation explicitly and do not describe the task as fully complete.
+
+**Standing instruction from the owner (explicit, applies to every task):** the agent changes every layer of the stack itself and always carries a task to the very end with all its changes: code, tests, docs, generated assets (icons, splash, dark.css), the live Neon schema (additive changes are applied by the agent, e.g. through the Neon MCP tools `run_sql`; the HealthTracker database is the Neon project `Healt_Tracker_db`; verify the table first), PR, merge to `main`, Vercel deploy, alias check and a live smoke check. Do not hand steps back to the owner ("run db:push", "merge it yourself") and do not stop at a pushed branch. Destructive schema changes (drop, rename, retype) still need explicit sign-off first. If this instruction is ever missing from the agent instructions, it must be restored here and in README.md.
 
 The standing user preference for this repository is **always carry implementation work through to live production**, unless the user explicitly asks for a local-only prototype, analysis, or draft. "Done" and "klaar" therefore include PR, merge, CI, Vercel deployment and a live smoke check; they never mean only that files were edited locally.
 

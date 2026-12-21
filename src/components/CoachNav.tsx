@@ -18,11 +18,10 @@ const ICONS: Record<NavKey, string> = {
 };
 const LINKS: { key: NavKey; href: string; label: string }[] = [
   { key: "today", href: "/", label: "Vandaag" },
-  { key: "form", href: "/vorm", label: "Vorm" },
   { key: "body", href: "/lichaam", label: "Lichaam" },
   { key: "runs", href: "/runs", label: "Runs" },
+  { key: "goal", href: "/goal", label: "Kalender" },
   { key: "stats", href: "/stats", label: "Cijfers" },
-  { key: "goal", href: "/goal", label: "Doel" },
 ];
 
 function Icon({ name }: { name: NavKey }) {
@@ -31,6 +30,7 @@ function Icon({ name }: { name: NavKey }) {
 
 // Used while a page is still loading (loading.tsx), when the page itself has not told us which tab is active yet.
 function activeFromPath(pathname: string): NavKey {
+  if (pathname === "/vorm" || pathname.startsWith("/vorm/")) return "body";
   const match = LINKS.filter((link) => link.href !== "/").find((link) => pathname === link.href || pathname.startsWith(`${link.href}/`));
   return match?.key ?? "today";
 }

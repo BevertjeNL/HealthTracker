@@ -1,24 +1,25 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { desc, gte, sql } from "drizzle-orm";
+import { AdviceGlance } from "@/components/AdviceCard";
 import { BodyAlert } from "@/components/BodyAlert";
 import { CoachNav } from "@/components/CoachNav";
 import { DataRefreshButton } from "@/components/DataRefreshButton";
-import { MetricCard } from "@/components/MetricCard";
-import { RunBodyCard } from "@/components/RunBodyCard";
 import { RunDetailLoader } from "@/components/RunDetailLoader";
 import { RunTypeChoice } from "@/components/RunTypeChoice";
-import { structureSummary } from "@/lib/run-structure";
 import { RunLessonCard } from "@/components/RunLessonCard";
-import { Spark } from "@/components/Spark";
+import { WeekStrip } from "@/components/WeekStrip";
 import { db } from "@/db";
 import { activities, healthMetrics, trainingGoals } from "@/db/schema";
+import { buildAdviceSet } from "@/lib/advice";
 import { buildCoachToday, buildPostRunCoach, postRunPlanWarning } from "@/lib/coach";
 import { buildNextRun } from "@/lib/next-run";
-import { fmtDate, fmtDuration, fmtKm, fmtNum, fmtPace, fmtSigned } from "@/lib/format";
+import { fmtDate, fmtDuration, fmtKm, fmtPace } from "@/lib/format";
 import { buildGoalPlan, dateText, goalDate, upcomingRaces } from "@/lib/goal-plan";
+import { buildCalendarMonth, currentWeek, toCalendarRuns } from "@/lib/race-calendar";
 import { KIND_LABEL, toAnalysisRun } from "@/lib/run-analysis";
-import { amsterdamDay, buildRunBodyContext, buildTrainingHealth } from "@/lib/training-health";
+import { structureSummary } from "@/lib/run-structure";
+import { amsterdamDay, buildTrainingHealth } from "@/lib/training-health";
 import { watchWorkout } from "@/lib/watch-workout";
 import { requirePageSession } from "@/lib/page-auth";
 
@@ -45,11 +46,9 @@ export default async function Home() {
   const watchSteps = watchWorkout(nextRun.detail);
   const stale = coach.healthAgeDays == null || coach.healthAgeDays > 1;
 
-  const lastLoad = last ? body.loads.find((item) => item.id === last.id) : undefined;
-  const lastContext = last ? buildRunBodyContext(lastLoad, amsterdamDay(last.startDate), health, body.loads) : null;
   const latestAnalysis = last ? toAnalysisRun(last) : null;
-  const weekKm = body.days.slice(-7).reduce((sum, day) => sum + day.km, 0);
-  const fit = body.fitness.efficiency;
+  const advice = buildAdviceSet(body, health.filter((row) => row.weightKg != null).map((row) => ({ date: row.date, value: row.weightKg })), last ? amsterdamDay(last.startDate) : null);
+  const week = currentWeek(buildCalendarMonth(body.today.slice(0, 7), body.today, { planDays: activePlan?.weeks.flatMap((w) => w.days) ?? [], races: races, runs: toCalendarRuns(runs) }), body.today);
 
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="today" />
     <header className="p-head">
@@ -65,56 +64,39 @@ export default async function Home() {
           <h2>{nextRun.title}</h2>
           <p className="p-decision-do">{nextRun.detail}</p>
           {nextRun.basis.length > 0 && <ul className="p-decision-basis" aria-label="Waarop dit advies steunt">{nextRun.basis.map((item) => <li key={item}>{item}</li>)}</ul>}
-          {watchSteps && <div className="p-watch"><b>Stel in op je Apple Watch · Hardlopen → Maak workout aan → Aangepast</b><ol>{watchSteps.map((step) => <li key={step}>{step}</li>)}</ol></div>}
+          {watchSteps && <details className="p-watch"><summary>Zet dit op je Apple Watch</summary><ol>{watchSteps.map((step) => <li key={step}>{step}</li>)}</ol></details>}
         </article>
       </section>
 
       {body.alert.level !== "ok" && <BodyAlert alert={body.alert} healthAgeDays={body.healthAgeDays} />}
 
-      <section className="p-section" aria-labelledby="body-heading">
-        <div className="p-section-head"><div><span className="p-overline">TRAINING × LICHAAM</span><h2 id="body-heading">Wat je lichaam nu zegt</h2></div><Link href="/vorm">Alle verbanden →</Link></div>
-        <div className="p-tiles">
-          <Link href="/vorm#belasting" className={`p-tile p-tile-${body.balance.tone}`}>
-            <span className="p-metric-label">Belasting</span>
-            <div className="p-metric-value"><strong>{body.balance.ratio == null ? "—" : `${fmtNum(body.balance.ratio, 2)}×`}</strong><small>je normale week</small></div>
-            <p className="p-metric-meta"><b>{body.balance.label}</b></p>
-            <Spark points={body.days.slice(-42).map((day) => ({ date: day.date, value: day.acute }))} color="var(--series-run)" baseline={body.balance.chronic} />
-            <p className="p-metric-age">{fmtNum(weekKm, 1)} km in 7 dagen</p>
-          </Link>
-          <MetricCard trend={body.trends.hrvMs} color="var(--series-hrv)" href="/lichaam" />
-          <MetricCard trend={body.trends.restingHeartRate} color="var(--series-rhr)" href="/lichaam" />
-          <MetricCard trend={body.trends.sleepHours} color="var(--series-vo2)" href="/lichaam" />
-          <Link href="/vorm#fitness" className={`p-tile p-tile-${body.fitness.verdict.tone}`}>
-            <span className="p-metric-label">Fitness</span>
-            <div className="p-metric-value"><strong>{fit.deltaPct != null ? fmtSigned(fit.deltaPct, 1, "%") : fit.slopePct90 != null ? fmtSigned(fit.slopePct90, 1, "%") : "—"}</strong><small>{fit.deltaPct != null ? "zuiniger vs. vorige 2 mnd" : fit.slopePct90 != null ? "zuiniger per 3 mnd" : "nog onbekend"}</small></div>
-            <p className="p-metric-meta"><b>{body.fitness.verdict.label}</b></p>
-            <Spark points={fit.series.map((point) => ({ date: point.date, value: point.value }))} color="var(--series-vo2)" baseline={100} />
-            {body.trends.vo2Max.current != null && <p className="p-metric-age">VO₂max {fmtNum(body.trends.vo2Max.current, 1)}{body.trends.vo2Max.deltaPct != null ? ` (${fmtSigned(body.trends.vo2Max.deltaPct, 1, "%")})` : ""}</p>}
-          </Link>
+      {week && <section className="p-section" aria-labelledby="week-heading">
+        <div className="p-section-head"><div><span className="p-overline">DEZE WEEK</span><h2 id="week-heading">Jouw week</h2></div><Link href="/goal">Hele kalender →</Link></div>
+        <WeekStrip week={week} highlight={nextRun.date} />
+      </section>}
+
+      <section className="p-section" aria-labelledby="glance-heading">
+        <div className="p-section-head"><div><span className="p-overline">HOE STA JE ERVOOR</span><h2 id="glance-heading">Herstel, gewicht en je runs</h2></div></div>
+        <div className="p-glances">
+          <AdviceGlance card={advice.recovery} href="/lichaam#herstel" />
+          <AdviceGlance card={advice.weight} href="/lichaam#gewicht" />
+          <AdviceGlance card={advice.runs} href="/runs#analyse" />
         </div>
       </section>
 
       {goalPlan && goal && <section className="p-goalbar" aria-label="Eerstvolgende wedstrijd">
-        <div><span className="p-overline">EERSTVOLGENDE WEDSTRIJD · {races.length} GEPLAND</span><h2><b className="p-goal-count">{goalPlan.daysUntilRace}</b> {goalPlan.daysUntilRace === 1 ? "dag" : "dagen"} tot {goalPlan.distanceLabel.toLowerCase()}</h2><p>{dateText(goal.raceDate)} · {goalPlan.phase === "aanloop" ? `gerichte voorbereiding vanaf ${dateText(goalPlan.preparationStart)}` : `doeltempo ${goalPlan.targetPace}/km`}</p></div>
-        <Link href="/goal">Bekijk je schema →</Link>
+        <div><span className="p-overline">EERSTVOLGENDE WEDSTRIJD</span><h2><b className="p-goal-count">{goalPlan.daysUntilRace}</b> {goalPlan.daysUntilRace === 1 ? "dag" : "dagen"} tot {goal.name ?? goalPlan.distanceLabel.toLowerCase()}</h2><p>{dateText(goal.raceDate)} · {goalPlan.phase === "aanloop" ? `gerichte voorbereiding vanaf ${dateText(goalPlan.preparationStart)}` : `doeltempo ${goalPlan.targetPace}/km`}</p></div>
+        <Link href="/goal">Naar je kalender →</Link>
       </section>}
-      {!goalPlan && <section className="p-goalbar" aria-label="Wedstrijddoel"><div><span className="p-overline">JE WEDSTRIJD</span><h2>Kies je volgende wedstrijd</h2><p>Met een datum en doeltempo maakt je coach een schema vanuit je huidige loopbasis.</p></div><Link href="/goal">Stel je doel in →</Link></section>}
+      {!goalPlan && <section className="p-goalbar" aria-label="Wedstrijddoel"><div><span className="p-overline">JE WEDSTRIJD</span><h2>Kies je volgende wedstrijd</h2><p>Zet een datum op de kalender en je krijgt een schema vanuit je huidige basis.</p></div><Link href="/goal">Open de kalender →</Link></section>}
 
       {last && review && <section className="p-section" aria-labelledby="last-run-title">
-        <div className="p-section-head"><div><span className="p-overline">NA JE LAATSTE RUN</span><h2 id="last-run-title">{last.name || "Hardlooptraining"}</h2></div><Link href={`/runs/${last.id}`}>Alle kilometers →</Link></div>
+        <div className="p-section-head"><div><span className="p-overline">NA JE LAATSTE RUN</span><h2 id="last-run-title">{last.name || "Hardlooptraining"}</h2></div><Link href={`/runs/${last.id}`}>Volledige analyse →</Link></div>
         {latestAnalysis && latestAnalysis.raw._coach_detail_loaded !== true && !Array.isArray(latestAnalysis.raw.splits_metric) && <RunDetailLoader activityId={last.id} />}
-        <div className="p-runhead"><span className="c-kind">{KIND_LABEL[review.kind]}</span><span>{fmtDate(last.startDate)}</span><b>{fmtKm(last.distanceM)}</b><b>{fmtPace(last.avgPaceMinPerKm)}</b><b>{fmtDuration(last.movingTimeS)}</b>{last.avgHeartRate != null && <b>{Math.round(last.avgHeartRate)} bpm</b>}</div>
+        <div className="p-runhead"><span className="c-kind">{KIND_LABEL[review.kind]}</span><span>{fmtDate(last.startDate)}</span><b>{fmtKm(last.distanceM)}</b><b>{fmtPace(last.avgPaceMinPerKm)}</b><b>{fmtDuration(last.movingTimeS)}</b></div>
         {review.pacing?.needsConfirmation && review.pacing.structure && <RunTypeChoice runId={last.id} kind={review.kind} sourceLabel="" override={last.kindOverride} ask={{ summary: structureSummary(review.pacing.structure), steadyKind: review.kind === "long" ? "long" : "easy" }} askOnly />}
-        <div className="p-two">
-          <RunLessonCard lesson={review.lesson} compact />
-          {lastContext && <RunBodyCard context={lastContext} loadBasis={lastLoad?.loadBasis} compact />}
-        </div>
+        <RunLessonCard lesson={review.lesson} compact />
       </section>}
-
-      <section className="p-section" aria-labelledby="recent-title">
-        <div className="p-section-head"><div><span className="p-overline">TRAININGSDAGBOEK</span><h2 id="recent-title">Recente runs</h2></div><Link href="/runs">Alle runs →</Link></div>
-        <div className="p-list">{runs.filter((run) => run.id !== last?.id).slice(0, 5).map((run) => { const load = body.loads.find((item) => item.id === run.id); return <Link href={`/runs/${run.id}`} className="p-row" key={run.id}><span className="p-row-date">{fmtDate(run.startDate)}</span><strong>{run.name || "Run"}</strong><span>{fmtKm(run.distanceM)}</span><span>{fmtPace(run.avgPaceMinPerKm)}</span><span className="p-row-load">{load ? `belasting ${load.load}` : ""}</span><b>→</b></Link>; })}</div>
-      </section>
     </>}
     <footer className="c-footer">PULSE / JOUW HARDLOOPCOACH <span>Strava × Apple Health</span></footer>
   </main></div>;

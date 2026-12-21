@@ -11,7 +11,7 @@ export type GoalActionState = { message: string; ok: boolean };
 
 export async function saveTrainingGoalAction(_previous: GoalActionState, formData: FormData): Promise<GoalActionState> {
   if (!(await hasAuthenticatedSession())) return { message: "Je sessie is verlopen. Log opnieuw in.", ok: false };
-  const parsed = parseGoalInput(formData.get("distanceM"), formData.get("raceDate"), formData.get("targetPace"), goalDate(new Date()));
+  const parsed = parseGoalInput(formData.get("distanceM"), formData.get("raceDate"), formData.get("targetPace"), goalDate(new Date()), formData.get("name"));
   if (!parsed.goal) return { message: parsed.error ?? "Controleer je doel.", ok: false };
   const rawId = formData.get("id");
   const id = typeof rawId === "string" && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;

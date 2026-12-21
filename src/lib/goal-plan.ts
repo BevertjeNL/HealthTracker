@@ -1,6 +1,6 @@
 import type { activities, trainingGoals } from "@/db/schema";
 
-export type TrainingGoal = Pick<typeof trainingGoals.$inferSelect, "distanceM" | "raceDate" | "targetPaceSecPerKm">;
+export type TrainingGoal = Pick<typeof trainingGoals.$inferSelect, "distanceM" | "raceDate" | "targetPaceSecPerKm" | "name">;
 type Activity = Pick<typeof activities.$inferSelect, "startDate" | "distanceM" | "movingTimeS" | "avgPaceMinPerKm" | "name">;
 export type GoalContext = { recoveryScore: number | null; loadChangePct: number | null; sleepConcern?: boolean; generalAdvice: { label: string; detail: string; coach: string }; lastRunWarning?: { at: Date; reason: string } | null };
 export type PlanDay = { date: string; title: string; detail: string; tone: "rest" | "easy" | "quality" | "long" | "race"; status: "planned" | "run-recorded" | "extra-run" | "adjusted"; actualKm: number | null };
@@ -28,7 +28,22 @@ const km = (run: Activity) => Math.max(0, run.distanceM ?? 0) / 1000;
 const roundHalf = (value: number) => Math.round(value * 2) / 2;
 const dayOfWeek = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
 
-export function parseGoalInput(distance: unknown, date: unknown, pace: unknown, today: string): { goal?: TrainingGoal; error?: string } {
+export const RACE_NAME_MAX = 60;
+/** Trims, collapses whitespace and drops control characters; empty becomes null. Returns undefined when the name is too long. */
+export function cleanRaceName(value: unknown): string | null | undefined {
+  if (value == null) return null;
+  if (typeof value !== "string") return undefined;
+  const text = value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return Array.from(text).length > RACE_NAME_MAX ? undefined : text;
+}
+export const distanceName = (meters: number) => GOAL_DISTANCES.find((item) => item.meters === meters)?.label ?? `${meters / 1000} kilometer`;
+/** The name you gave the event, otherwise its distance. */
+export const raceTitle = (race: { name?: string | null; distanceM: number }) => race.name || distanceName(race.distanceM);
+
+export function parseGoalInput(distance: unknown, date: unknown, pace: unknown, today: string, name: unknown = null): { goal?: TrainingGoal; error?: string } {
+  const cleanName = cleanRaceName(name);
+  if (cleanName === undefined) return { error: `Houd de naam binnen ${RACE_NAME_MAX} tekens.` };
   const meters = typeof distance === "string" && /^\d+$/.test(distance) ? Number(distance) : NaN;
   if (!GOAL_DISTANCES.some((option) => option.meters === meters)) return { error: "Kies een beschikbare wedstrijdafstand." };
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(dateMs(date)) || new Date(dateMs(date)).toISOString().slice(0, 10) !== date) return { error: "Kies een geldige wedstrijddatum." };
@@ -37,7 +52,7 @@ export function parseGoalInput(distance: unknown, date: unknown, pace: unknown, 
   const match = typeof pace === "string" ? pace.trim().match(/^(\d{1,2}):([0-5]\d)$/) : null;
   const seconds = match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
   if (!Number.isInteger(seconds) || seconds < 180 || seconds > 900) return { error: "Vul een doeltempo in als minuten:seconden per km, bijvoorbeeld 5:20." };
-  return { goal: { distanceM: meters, raceDate: date, targetPaceSecPerKm: seconds } };
+  return { goal: { distanceM: meters, raceDate: date, targetPaceSecPerKm: seconds, name: cleanName } };
 }
 
 function raceDetail(distanceKm: number, paceSec: number) {
