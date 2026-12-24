@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { syncStravaRuns } from "@/lib/sync";
+import { stravaFailureLog } from "@/lib/strava-api";
 import { bearerToken, hasValidSharedSecret } from "@/lib/security";
 
 async function handleSync(request: Request) {
@@ -12,7 +13,8 @@ async function handleSync(request: Request) {
   try {
     const result = await syncStravaRuns();
     return NextResponse.json(result);
-  } catch {
+  } catch (error) {
+    console.error(stravaFailureLog("Strava sync", error));
     return NextResponse.json({ error: "Strava sync failed" }, { status: 502 });
   }
 }

@@ -12,10 +12,10 @@ Beide app-URL's horen naar dezelfde actuele productie-deployment te wijzen. De a
 
 ## Wat de app doet
 
-- **Vandaag (`/`)** zet de opdracht voor vandaag, de volgende geplande sessie en de redenen voor een aanpassing vooraan, gevolgd door vier live signalen waar training en Apple Health samenkomen: belasting (7 dagen ÷ je normale week), HRV, rusthartslag en fitness. Een waarschuwing verschijnt wanneer meerdere lichaamssignalen tegelijk afwijken. Rust is een volwaardig advies. Tempo of kwaliteit wordt pas geadviseerd wanneer ritme, belasting en herstel dat dragen.
-- **Vorm (`/vorm`)** koppelt je runs aan Apple Health: kilometers per week naast je HRV of rusthartslag, de acuut/chronische belasting (Banister-TRIMP uit hartslag en duur), een fitnesstrend (zuinigheidsindex: meter per hartslagslag binnen hetzelfde runtype), je persoonlijke herstelprofiel (HRV en rusthartslag op de dag na lichte, gemiddelde en zware runs) en drie verbanden: HRV en rusthartslag van de dag vóór een run, en gewicht tegenover zuinig lopen. Een verband wordt alleen gemeld met minstens 8 gekoppelde runs en |r| ≥ 0,25.
+- **Vandaag (`/`)** is bewust kort: de volgende run (wanneer, wat en waarop dat steunt, bij intervallen met de stappen voor je Apple Watch), een waarschuwing alleen als meerdere lichaamssignalen tegelijk afwijken, een weekstrook, drie adviezen (herstel, gewicht, je runs), de eerstvolgende wedstrijd en de les van je laatste run. Rust is een volwaardig advies.
+- **Vorm (`/vorm`)**, een verdiepingspagina achter Lichaam, koppelt je runs aan Apple Health: kilometers per week naast je HRV of rusthartslag, de acuut/chronische belasting (Banister-TRIMP uit hartslag en duur), een fitnesstrend (zuinigheidsindex: meter per hartslagslag binnen hetzelfde runtype), je persoonlijke herstelprofiel (HRV en rusthartslag op de dag na lichte, gemiddelde en zware runs) en drie verbanden: HRV en rusthartslag van de dag vóór een run, en gewicht tegenover zuinig lopen. Een verband wordt alleen gemeld met minstens 8 gekoppelde runs en |r| ≥ 0,25.
 - **Lichaam (`/lichaam`)** toont elke Health-waarde tegenover je eigen basislijn (laatste 7 dagen tegenover de 28 dagen ervoor). Een afwijking wordt beoordeeld tegen je eigen dagelijkse schommeling (standaarddeviatie van de basisperiode): onder 0,5 SD is het ruis ("Normaal voor jou"), tussen 0,5 en 1 SD een lichte afwijking, vanaf 1 SD duidelijk. Je kiest de periode van de grafieken (30 dagen tot 2 jaar), wijst punten aan voor de waarde van een dag en opent per meting een uitlegpaneel met grote grafiek, conclusie in gewone taal en achtergrond. Metingen: HRV, rusthartslag, ademhaling, zuurstof, VO₂max, gewicht, stappen, trainingsminuten en de loopvorm van je Watch. Waarden die langer dan twee weken oud zijn, staan als verouderd; een tabel laat zien welke metingen daadwerkelijk binnenkomen.
-- **Laatste run op het startscherm** laat het verloop, maximaal drie concrete onderbouwingen en een leerpunt voor de volgende loop zien. De analyse per kilometer staat één klik verder.
+- **Laatste run op het startscherm** toont de les: wat goed ging en wat je de volgende keer verbetert. De analyse per kilometer of per interval staat één klik verder.
 - **Gewicht op de pagina Lichaam** toont Apple Health-metingen in een grafiek waarvan je beide assen met schuifhandvatten rekt, krimpt of verschuift (periode en kilogrammen). Snelkeuzes en exacte invoer staan klaar, en je keuze blijft in je browser bewaard; bij minder dan drie metingen verschijnt geen trendclaim.
 - **Vloeiende gewichtslijn** kun je onder de periodeknoppen inschakelen. De lijn gebruikt een gewogen gemiddelde over vijftien kalenderdagen rond elke echte weging, zodat dagschommelingen minder nadruk krijgen. De statistieken blijven op de oorspronkelijke metingen gebaseerd. De keuze blijft in je browser bewaard.
 - **Gewichtsmeting corrigeren**: kies onder de grafiek een meetdatum binnen de zichtbare periode. Je kunt de opgeslagen waarde aanpassen of een foutieve meting verwijderen. Dit verandert alleen het gewicht van die dag in Pulse; andere Health-waarden blijven bewaard. Verwijderde metingen in Apple Health worden niet automatisch uit Pulse gehaald, omdat de dagelijkse opdracht geen verwijderingen doorgeeft.
@@ -24,7 +24,7 @@ Beide app-URL's horen naar dezelfde actuele productie-deployment te wijzen. De a
 - **Runanalyse (`/runs/[id]`)** haalt ontbrekende Strava-details bij het openen op en beschrijft start, middenstuk, slot en totale belasting. Waar beschikbaar gebruikt de analyse kilometersplits, rondes, hartslag, hoogtecorrectie, vermogen, cadans, beweegtijd versus verstreken tijd, inspanningsscore en beste stukken. Een kaart "Lichaam rond deze run" zet de dag ervoor (HRV, rusthartslag), de trainingsbelasting en de dag erna naast elkaar, plus de loopvorm van je Watch. De grafiek laat je meetwaarde en het bereik van zowel X- als Y-as instellen; de X-as is afstand in km en tempo op de Y-as voer je in seconden per km in.
 - **Praktische les na elke run** staat direct op het overzicht en bovenaan de runpagina: wat het tempoverloop betekent, wat je moet behouden, wat je concreet verbetert en hoe de volgende loop eruitziet. Als Strava geen splits levert, geeft de coach nog steeds een uitvoerbare instructie uit afstand en type training.
 - **Historische Strava-details** kun je in het trainingsdagboek per 20 runs aanvullen. Strava levert niet elke meting voor elke run; de runpagina noemt welke gegevens beschikbaar zijn. Bij minder dan drie volle kilometersplits trekt de coach geen conclusies over het tempoverloop.
-- **Kalender (`/goal`)** toont een maandkalender met gelopen runs, geplande sessies en wedstrijden; tik op een dag voor de details of om er een wedstrijd op te zetten, met een eigen naam zoals "NN Zandvoort Halve" zodat je overzicht houdt waar je voor staat aangemeld. **Lichaam** begint met analyse en tips over herstel en gewicht, het dashboard met een korte weekstrook en drie adviezen.
+- **Kalender (`/goal`)** toont een maandkalender met gelopen runs, geplande sessies en wedstrijden; tik op een dag voor de details of om er een wedstrijd op te zetten, met een eigen naam zoals "NN Zandvoort Halve".
 - **Wedstrijdagenda (`/goal`)**: bewaar tot 20 komende wedstrijden met 5 km, 10 km of halve marathon, datum en doeltempo. De eerstvolgende wedstrijd staat in een rustige aftelling en bepaalt het schema; na die datum schuift de volgende vanzelf naar voren. Bij een verre wedstrijd toont Pulse eerst wanneer de gerichte voorbereiding begint: 6–16 weken voor de start, afhankelijk van afstand en recente loopbasis. Tot dan kiest de dagelijkse coach je volgende passende run zonder een wedstrijdschema te forceren. In de voorbereiding berekent Pulse een vier weken vooruitkijkend kalenderplan met rustige trainingen, hoogstens één tempoprikkel per week, lange duurlopen, herstel en een lichtere laatste periode. Nieuwe Strava-runs worden als gelogd in het schema getoond; recente loopomvang, beschikbare Apple Health-herstelmetingen en duidelijk tempoverlies of hartslagdrift in de laatste run kunnen een zware training vandaag vervangen door herstel. Een doeltempo is een ambitie en wordt niet als voorspelling gepresenteerd.
 - **Schema op basis van werkelijk gelopen afstand**: een recent voltooide wedstrijdafstand telt als bewijs van duurvermogen, ook bij een lage trainingsfrequentie. Het schema plant een wekelijkse gecontroleerde tempotraining, een rustige lange loop en herstel ertussen; bij een laag recent ritme is de extra rustige loop optioneel. Na een recente inspanning rond de wedstrijdafstand is de eerstvolgende lange loop korter. In de raceweek neemt de omvang af en blijft een korte tempoprikkel staan.
 
@@ -46,6 +46,21 @@ De meeste Strava-runs bevatten aanvankelijk alleen de samenvatting. Het detail w
 - **Strava-ID’s**: activiteit- en atleet-ID’s komen uit `id_str` en blijven tekst in de database. Alleen oudere, veilig representabele numerieke ID’s worden nog geaccepteerd; een onveilig ID zonder `id_str` breekt de sync af voordat runs worden bijgewerkt. De sync verwijdert geen lokaal opgeslagen runs als Strava ze niet teruggeeft.
 
 De adviezen zijn observaties uit persoonlijke data. Ze zijn geen medische diagnose.
+
+## Aanstaande wijziging: nieuw Strava API-adres (begin 2027)
+
+Strava verhuist de data-API naar `https://v3.api.strava.com`. De datum is nog niet bekend; Strava meldt die zelf. Het eerder aangekondigde adres `https://api-v3.strava.com` (vanaf 4 januari 2027) is ingetrokken en mag niet gebruikt worden.
+
+- **Nu:** niets veranderen. Pulse gebruikt `https://www.strava.com/api/v3`.
+- **Zodra Strava de datum bevestigt:** pas `STRAVA_API_BASE_URL` in `src/lib/strava-api.ts` (en de bijbehorende test) aan, deploy, synchroniseer handmatig en open een run waarvan de details nog niet geladen zijn. Inloggen en tokens (`https://www.strava.com/oauth/*`) veranderen niet, tenzij Strava dat meldt.
+
+**Aandachtspunten uit Strava's API Policy** (geldig vanaf 1 juni 2026):
+
+- een standaard-app vereist een actief Strava-abonnement;
+- sectie 6.2 staat maximaal 7 dagen cache toe en noemt geen uitzondering voor eigen gegevens, terwijl Pulse de hele geschiedenis bewaart;
+- Strava-gegevens gebruiken in AI-toepassingen is niet toegestaan.
+
+Mislukte synchronisaties staan in de Vercel-logs met alleen de HTTP-status, zonder gegevens. Maak regelmatig een back-up (zie hieronder).
 
 ## Apple Health: wat wordt geïmporteerd
 
@@ -75,7 +90,7 @@ Eenheden worden waar nodig genormaliseerd: kJ naar kcal en lb/lbs naar kg. Het e
 
 ### Bewust niet geïmporteerd
 
-De app gebruikt alleen daadwerkelijk geslapen uren die de iPhone-opdracht als `sleep_hours` of `asleep_minutes` aanlevert. Oude `InBed`-registraties worden niet als slaap geïmporteerd. `sleep_score` blijft ongebruikt; er wordt geen kunstmatige score berekend. Bloeddruk wordt niet automatisch geïnterpreteerd omdat de historie daarvoor te schaars is.
+De app gebruikt alleen daadwerkelijk geslapen tijd (`asleep_minutes` of `sleep_hours`). `In bed`-registraties worden niet als slaap geïmporteerd. `sleep_score` blijft ongebruikt; er wordt geen kunstmatige score berekend. Bloeddruk wordt niet automatisch geïnterpreteerd omdat de historie daarvoor te schaars is.
 
 ### Volledige Apple Health-export terugvullen
 
@@ -138,6 +153,7 @@ Apple Opdrachten ──POST──┘                  ▼
 | `src/app/page.tsx` | Advies voor vandaag, lichaamssignalen, doel, laatste run met lichaamscontext |
 | `src/app/vorm/`, `src/app/lichaam/` | Koppeling training × Apple Health en de Health-trends met datakwaliteit |
 | `src/app/runs/` | Trainingsdagboek, post-run coachanalyse en handmatige sync-actie |
+| `src/app/stats/`, `src/app/goal/`, `src/app/backup/` | Cijfers, wedstrijdkalender en back-up |
 | `src/app/api/` | Strava OAuth/sync/activity-detail, Health-ingest en beveiligde back-upacties |
 | `src/lib/` | Pure logica: coach, runanalyse, training-health (belasting, fitness, herstelprofiel, verbanden), import, herstel, halve-marathonplan, sessies en security |
 | `src/components/` | UI-componenten; `src/app/pulse.css` is het ontwerpsysteem (p-* klassen) |
@@ -195,7 +211,7 @@ Schemawijzigingen worden momenteel rechtstreeks met `db:push` uitgevoerd; beoord
 1. Registreer een app via [Strava API Settings](https://www.strava.com/settings/api).
 2. Zet het callback-domein op het gebruikte Vercel-domein.
 3. Configureer `STRAVA_CLIENT_ID` en `STRAVA_CLIENT_SECRET` lokaal en in Vercel.
-4. Log in op Pulse en open `/api/strava/auth` om de koppeling te voltooien.
+4. Log in op Pulse en open `/api/strava/auth` om de koppeling te voltooien. Laat op het Strava-scherm de toegang tot al je activiteiten aangevinkt; zonder `activity:read_all` wordt de koppeling geweigerd.
 5. De cronjob synchroniseert dagelijks om 05:00 UTC; handmatig kan ook via de beveiligde sync-route.
 
 ### 5. Apple Opdrachten configureren
@@ -218,6 +234,8 @@ npm run start        # gebouwde app starten
 npm run lint         # ESLint
 npm run typecheck    # Next.js route-types + TypeScript
 npm test             # regressietests
+npm run icons:generate # app-iconen opnieuw tekenen
+npm run theme:generate # donkere stijl afleiden
 npm run db:push      # schema rechtstreeks naar Neon pushen
 npm run db:generate  # SQL-migratiebestanden genereren
 npm run db:studio    # Drizzle Studio
@@ -250,10 +268,15 @@ Controleer daarna GitHub Actions, de Vercel-deployment, de publieke URL, de `mai
 
 ## Versiegeschiedenis (samengevat)
 
-| Huidige versie | Redesign: vijf pagina's (Vandaag, Vorm, Lichaam, Runs, Doel), mobiele tabbalk en koppeling tussen Strava-training en Apple Health |
+| Huidige versie | Vijf tabbladen (Vandaag, Lichaam, Runs, Kalender, Cijfers) plus Back-up; Vorm is een verdieping achter Lichaam |
 
 | PR | Wijziging |
 |---|---|
+| #61 | Eenvoudiger dashboard, advies over herstel, gewicht en runs, maandkalender, wedstrijdnamen en nieuw icoon |
+| #60 | Intervaltrainingen herkend uit Watch-rondes en per herhaling beoordeeld |
+| #58–59 | Persoonlijke records per afstand met grafiek op Cijfers |
+| #57 | Wedstrijdagenda en aftelling |
+| #56 | Versleutelde back-up en herstel |
 | #19 | Dashboard teruggebracht tot persoonlijke data; algemene uitlegsecties verwijderd, grotere tekst voor iPad |
 | #18 | Persoonlijk coachdashboard, halve-marathonpad, trainingsanalyse (`/runs`) en kilometersplits |
 | #17 | Mini-trends op het dashboard tonen alleen recente, betekenisvolle data |

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { activities } from "@/db/schema";
 import { preserveDetailedRaw } from "@/lib/activity-raw";
 import { getDetailedActivity, getValidAccessToken } from "@/lib/strava";
+import { STRAVA_API_BASE_URL, StravaHttpError, stravaFailureLog } from "@/lib/strava-api";
 import { stravaObjectId } from "@/lib/strava-id";
 
 type StravaActivity = {
@@ -37,11 +38,11 @@ async function fetchAllRuns(accessToken: string): Promise<StravaActivity[]> {
   const runs: StravaActivity[] = [];
   for (let page = 1; ; page++) {
     const res = await fetch(
-      `https://www.strava.com/api/v3/athlete/activities?per_page=${perPage}&page=${page}`,
+      `${STRAVA_API_BASE_URL}/athlete/activities?per_page=${perPage}&page=${page}`,
       { headers: { Authorization: `Bearer ${accessToken}` } },
     );
     if (!res.ok) {
-      throw new Error(`Strava API error on page ${page} (status ${res.status})`);
+      throw new StravaHttpError(`activity list page ${page}`, res.status);
     }
     const pageActivities = (await res.json()) as StravaActivity[];
     runs.push(...pageActivities.filter((a) => RUN_TYPES.has(a.type)));
@@ -69,7 +70,8 @@ async function fetchMissingDetails(accessToken: string): Promise<number> {
       const detail = await getDetailedActivity(run.stravaId, accessToken);
       await db.update(activities).set({ raw: { ...detail, _coach_detail_loaded: true } }).where(eq(activities.id, run.id));
       fetched++;
-    } catch {
+    } catch (error) {
+      console.error(stravaFailureLog("Strava detail sync stopped", error));
       break; // rate limit or Strava hiccup: stop here, the next sync continues with the same runs
     }
   }
