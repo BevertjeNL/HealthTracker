@@ -8,12 +8,12 @@ const context = { recoveryScore: 75, loadChangePct: 4, generalAdvice: { label: "
 const runs = Array.from({ length: 18 }, (_, index) => ({ startDate: new Date(now.getTime() - (index * 2 + 1) * 86_400_000), distanceM: index % 6 === 0 ? 16000 : 7000, movingTimeS: 2700, avgPaceMinPerKm: 6, name: "Training" }));
 
 test("validates a goal and computes the user's half-marathon target time", () => {
-  const parsed = parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07");
-  assert.deepEqual(parsed.goal, goal);
+  const parsed = parseGoalInput("21097", "2026-11-04", 6752, "2026-10-07");
+  assert.deepEqual(parsed.goal, { ...goal, targetTimeS: 6752 });
   assert.equal(finishText(320 * 21.097), "1:52:31");
-  assert.ok(parseGoalInput("21097", "2026-02-30", "5:20", "2026-01-01").error);
-  assert.ok(parseGoalInput("21097", "2026-11-04", "5:70", "2026-10-07").error);
-  assert.ok(parseGoalInput("42195", "2026-11-04", "5:20", "2026-10-07").error);
+  assert.ok(parseGoalInput("21097", "2026-02-30", 6752, "2026-01-01").error);
+  assert.ok(parseGoalInput("21097", "2026-11-04", null, "2026-10-07").error);
+  assert.ok(parseGoalInput("42195", "2026-11-04", 6752, "2026-10-07").error);
 });
 
 test("a four-week goal has specific sessions, a shorter final long run and race-day pacing", () => {
@@ -162,8 +162,8 @@ test("race day gives a pace plan from the goal pace with a controlled push at th
 });
 
 test("race name is optional, trimmed, cleaned and length limited", () => {
-  assert.equal(parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07").goal.name, null);
-  assert.equal(parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07", "  NN   Zandvoort\n Halve ").goal.name, "NN Zandvoort Halve");
-  assert.equal(parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07", "   ").goal.name, null);
-  assert.ok(parseGoalInput("21097", "2026-11-04", "5:20", "2026-10-07", "x".repeat(61)).error);
+  assert.equal(parseGoalInput("21097", "2026-11-04", 6752, "2026-10-07").goal.name, null);
+  assert.equal(parseGoalInput("21097", "2026-11-04", 6752, "2026-10-07", "  NN   Zandvoort\n Halve ").goal.name, "NN Zandvoort Halve");
+  assert.equal(parseGoalInput("21097", "2026-11-04", 6752, "2026-10-07", "   ").goal.name, null);
+  assert.ok(parseGoalInput("21097", "2026-11-04", 6752, "2026-10-07", "x".repeat(61)).error);
 });

@@ -1,6 +1,6 @@
 import type { activities, trainingGoals } from "@/db/schema";
 
-export type TrainingGoal = Pick<typeof trainingGoals.$inferSelect, "distanceM" | "raceDate" | "targetPaceSecPerKm" | "name">;
+export type TrainingGoal = Pick<typeof trainingGoals.$inferSelect, "distanceM" | "raceDate" | "targetPaceSecPerKm" | "name"> & { targetTimeS?: number | null };
 type Activity = Pick<typeof activities.$inferSelect, "startDate" | "distanceM" | "movingTimeS" | "avgPaceMinPerKm" | "name">;
 export type GoalContext = { recoveryScore: number | null; loadChangePct: number | null; sleepConcern?: boolean; generalAdvice: { label: string; detail: string; coach: string }; lastRunWarning?: { at: Date; reason: string } | null };
 export type PlanDay = { date: string; title: string; detail: string; tone: "rest" | "easy" | "quality" | "long" | "race"; status: "planned" | "run-recorded" | "extra-run" | "adjusted"; actualKm: number | null };
@@ -15,6 +15,15 @@ export const daysBetween = (later: string, earlier: string) => Math.round((dateM
 export const paceText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 export const finishText = (seconds: number) => { const total = Math.round(seconds); return `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`; };
 export const dateText = (date: string) => new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+/** The total time you typed; races saved before that only have a pace. */
+export const raceTimeS = (race: { distanceM: number; targetPaceSecPerKm: number; targetTimeS?: number | null }) => race.targetTimeS ?? Math.round((race.targetPaceSecPerKm * race.distanceM) / 1000);
+/** Hours, minutes and seconds from the three form fields; null when a field is not a number. */
+export function timeFromParts(hours: unknown, minutes: unknown, seconds: unknown): number | null {
+  const part = (value: unknown) => (value == null || value === "" ? 0 : typeof value === "string" && /^\d{1,3}$/.test(value.trim()) ? Number(value.trim()) : null);
+  const h = part(hours), m = part(minutes), s = part(seconds);
+  if (h == null || m == null || s == null || s > 59 || (h > 0 && m > 59)) return null;
+  return h * 3600 + m * 60 + s;
+}
 export type SavedRace = TrainingGoal & { id: number };
 export function upcomingRaces(races: SavedRace[], today: string): SavedRace[] {
   return races.filter((race) => daysBetween(race.raceDate, today) >= 0).sort((a, b) => a.raceDate.localeCompare(b.raceDate) || a.id - b.id);
@@ -41,7 +50,7 @@ export const distanceName = (meters: number) => GOAL_DISTANCES.find((item) => it
 /** The name you gave the event, otherwise its distance. */
 export const raceTitle = (race: { name?: string | null; distanceM: number }) => race.name || distanceName(race.distanceM);
 
-export function parseGoalInput(distance: unknown, date: unknown, pace: unknown, today: string, name: unknown = null): { goal?: TrainingGoal; error?: string } {
+export function parseGoalInput(distance: unknown, date: unknown, timeS: number | null, today: string, name: unknown = null): { goal?: TrainingGoal; error?: string } {
   const cleanName = cleanRaceName(name);
   if (cleanName === undefined) return { error: `Houd de naam binnen ${RACE_NAME_MAX} tekens.` };
   const meters = typeof distance === "string" && /^\d+$/.test(distance) ? Number(distance) : NaN;
@@ -49,10 +58,9 @@ export function parseGoalInput(distance: unknown, date: unknown, pace: unknown, 
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(dateMs(date)) || new Date(dateMs(date)).toISOString().slice(0, 10) !== date) return { error: "Kies een geldige wedstrijddatum." };
   const remaining = daysBetween(date, today);
   if (remaining < 1 || remaining > 365) return { error: "Kies een datum tussen morgen en een jaar vanaf vandaag." };
-  const match = typeof pace === "string" ? pace.trim().match(/^(\d{1,2}):([0-5]\d)$/) : null;
-  const seconds = match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
-  if (!Number.isInteger(seconds) || seconds < 180 || seconds > 900) return { error: "Vul een doeltempo in als minuten:seconden per km, bijvoorbeeld 5:20." };
-  return { goal: { distanceM: meters, raceDate: date, targetPaceSecPerKm: seconds, name: cleanName } };
+  const pace = timeS == null ? NaN : Math.round(timeS / (meters / 1000));
+  if (timeS == null || !Number.isInteger(timeS) || pace < 180 || pace > 900) return { error: "Vul een haalbare totale tijd in, bijvoorbeeld 1 uur 55 min." };
+  return { goal: { distanceM: meters, raceDate: date, targetPaceSecPerKm: pace, targetTimeS: timeS, name: cleanName } };
 }
 
 function raceDetail(distanceKm: number, paceSec: number) {
@@ -160,5 +168,5 @@ export function buildGoalPlan(goal: TrainingGoal, runs: Activity[], context: Goa
   else todayAdvice = { label: todayDay.title, detail: todayDay.detail, coach: todayDay.tone === "quality" ? "Houd de eerste herhaling gecontroleerd. De laatste moet even goed gaan; zo train je tempo zonder jezelf leeg te lopen." : todayDay.tone === "long" ? "Loop op een tempo waarop je volledige zinnen kunt spreken. De lange loop traint volhouden, niet racen." : "Dit is een rustige training die je klaar maakt voor de volgende tempoprikkel." };
   const nextSession = phase === "aanloop" ? null : (allDays.find((day) => day.date > today && day.tone !== "rest" && day.status === "planned") ?? (daysUntilRace >= 0 ? raceDay : null));
   const weeks = Array.from({ length: Math.ceil(allDays.length / 7) }, (_, index) => ({ label: `Week ${index + 1}`, days: allDays.slice(index * 7, index * 7 + 7) }));
-  return { daysUntilRace, preparationStart, preparationWeeks: prepWeeks, phase, finishTime: finishText(goal.targetPaceSecPerKm * distanceKm), distanceLabel: GOAL_DISTANCES.find((item) => item.meters === goal.distanceM)?.label ?? `${distanceKm.toFixed(1)} km`, targetPace: paceText(goal.targetPaceSecPerKm), level, assessment, evidence, weeks, raceDay, today: todayAdvice, nextSession, last42LongestKm, runsPerWeek };
+  return { daysUntilRace, preparationStart, preparationWeeks: prepWeeks, phase, finishTime: finishText(raceTimeS(goal)), distanceLabel: GOAL_DISTANCES.find((item) => item.meters === goal.distanceM)?.label ?? `${distanceKm.toFixed(1)} km`, targetPace: paceText(goal.targetPaceSecPerKm), level, assessment, evidence, weeks, raceDay, today: todayAdvice, nextSession, last42LongestKm, runsPerWeek };
 }

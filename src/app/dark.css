@@ -134,64 +134,11 @@
 .an-axis-controls button { border: 1px solid #394841; color: #d0ebde; background: #1b201d; }
 .an-range-error { color: #d89e96; }
 .split-chart-note { color: #bdcbc2; }
-.g-setup { border: 1px solid #2e3b34; background: #1b201d; }
-.g-setup h2 { color: #def0e8; }
-.g-setup-copy p { color: #b9c8bd; }
-.g-form label { color: #c8ddd1; }
-.g-form select, .g-form input { border: 1px solid #3a443f; color: #def0e8; background: #1b201d; }
-.g-form input:focus-visible, .g-form select:focus-visible { outline: 3px solid #dca596; }
-.g-form > p { color: #b5c1b8; }
-.g-form button { color: #ffffff; background: #1d6142; }
-.g-form .g-form-error { color: #d99a96; }
-.g-form .g-form-success { color: #bde9d2; }
-.g-countdown { border: 1px solid #303e37; background: #1b201d; }
-.g-count-main { background: linear-gradient(125deg,#232a26,#1e2421); }
-.g-count-main .c-overline { color: #bdd6c6; }
-.g-count-number { color: #d4efe3; }
-.g-count-hero h2 { color: #daf0e6; }
-.g-count-hero time { color: #bacdbf; }
-.g-count-hero p { color: #b8c7ba; }
-.g-count-queue { border-left: 1px solid #2e3a34; }
-.g-count-queue > p { color: #b2bcb5; }
-.g-count-queue li { border-bottom: 1px solid #2c3731; }
-.g-count-queue strong { color: #d3e7db; }
-.g-count-queue time { color: #b0bbb3; }
-.g-count-queue b { color: #becec3; }
-.g-calendar > ol > li { border: 1px solid #2e3b34; background: #1b201d; }
-.g-calendar > ol > li.is-next { background: #1d2320; }
-.g-calendar-date time { color: #d3eade; }
-.g-calendar-date span, .g-calendar-info span { color: #afbbb2; }
-.g-calendar-info strong { color: #d3eade; }
-.g-calendar-edit summary { border: 1px solid #313e38; color: #c4ddcb; }
-.g-calendar-edit-inner { border-top: 1px solid #2e3934; }
-.g-delete, .g-past button { color: #d3a49c; }
-.g-delete:hover, .g-past button:hover { background: #1e2421; }
-.g-past { color: #b7c6ba; }
-.g-wait { border: 1px solid #2f3b35; background: #1b201d; }
-.g-wait h2 { color: #d8f0e5; }
-.g-wait p { color: #bbcac0; }
-.g-wait > span:last-child { color: #d9a997; }
-.g-target { color: #ffffff; background: linear-gradient(110deg,#1c5a40,#276d4a); }
 .g-assessment { border: 1px solid #2d3933; background: #1b201d; }
 .g-assessment h2 { color: #d4eee1; }
 .g-assessment p { color: #bccac1; }
 .g-assessment li { border-bottom: 1px solid #2b3731; color: #c1d2c6; }
-.g-schedule-intro { color: #bac8be; }
-.g-week { border: 1px solid #2e3a34; background: #1b201d; }
-.g-week-head { border-bottom: 1px solid #2d3a33; }
-.g-week-head h3 { color: #d8efe4; }
-.g-week-head span { color: #b4c5b8; }
-.g-day { border-bottom: 1px solid #2a3630; }
-.g-day time { color: #b5c6ba; }
-.g-day strong { color: #d4eade; }
-.g-day p { color: #bcccc0; }
-.g-day.quality { border-left: 4px solid #e19170; }
-.g-day.long { border-left: 4px solid #aec79b; }
-.g-done, .g-adjusted { color: #b6e3cd; }
-.g-adjusted { color: #deba98; }
 .g-race { color: #ffffff; }
-.g-expired { color: #d9b3a2; background: #322313; }
-@media (max-width: 980px) { .g-count-queue { border-top: 1px solid #2e3a34; } }
 .w-presets button, .w-reset { border: 1px solid #38453f; color: #d4ece0; background: #1b201d; }
 .w-presets button[aria-pressed="true"] { border-color: #cdecdd; color: #ffffff; background: #1d6142; }
 .w-curve-choice button { border: 1px solid #38453f; color: #d4ece0; background: #1b201d; }
@@ -234,10 +181,6 @@
 .c-run-lesson-grid strong, .c-run-lesson-next strong { color: #d0ecdd; }
 .c-run-lesson-grid p { color: #c9dacf; }
 .c-run-lesson .c-run-lesson-next { background: #1e4c38; color: #ffffff; }
-.g-session-label { color: #becdc2; background: #202724; }
-.g-session-label.quality { color: #edc6a7; background: #342914; }
-.g-session-label.long { color: #c9eddb; background: #202724; }
-.g-session-label.race { color: #dea19c; background: #1e2421; }
 .refresh-button.is-running::after { background: linear-gradient(100deg, transparent 20%, rgba(121, 190, 160, 0.35) 50%, transparent 80%); }
 .refresh-steps li.done { color: #adebd5; }
 .refresh-steps li.done i { background: #178b63; }
@@ -438,20 +381,27 @@
 .k-plan-quality span { color: #e4ab99; }
 .k-plan-long { background: #132032; border-color: #31363e; }
 .k-plan-long span { color: #95b3df; }
-.k-day.is-out { background: #1d2320; }
-.k-day.is-out .k-num { color: #a6b1aa; }
-.k-day.is-past:not(.is-out) { background: #1b211e; }
-.k-day.is-today .k-num { color: #ffffff; }
-.k-chip-done { background: #178b63; color: #ffffff; }
-.k-chip-easy { background: #222825; color: #c0f4e3; }
-.k-chip-quality { background: #341d14; color: #e4ab99; }
-.k-chip-long { background: #142133; color: #95b3df; }
+.k-race { border-color: #dc9a8b; }
+.k-race small, .k-race b, .k-race span { color: #ffffff; }
+.k-ok, .k-error { color: #bde9d2; }
+.k-error { color: #d99a96; }
+.k-ref .k-verdict, .k-verdict { border-left: 4px solid #a5aea7; }
+.k-verdict-haalbaar, .k-ref .k-verdict-haalbaar { border-left-color: #9bdac2; }
+.k-verdict-ambitieus, .k-ref .k-verdict-ambitieus { border-left-color: #e3c27e; }
+.k-verdict-te-scherp, .k-ref .k-verdict-te-scherp { border-left-color: #db9688; }
+.k-verdict-ruim, .k-ref .k-verdict-ruim { border-left-color: #81a5da; }
+.k-cell-done { background: rgba(49, 165, 121, 0.2); color: #c0f4e3; }
+.k-cell-plan-easy { background: linear-gradient(#31a579, #31a579) center bottom 4px / 16px 4px no-repeat; }
+.k-cell-plan-quality { background: linear-gradient(#ee724e, #ee724e) center bottom 4px / 16px 4px no-repeat; }
+.k-cell-race { color: #ffffff; }
+.k-month-races a { border-left: 4px solid #dc9a8b; }
+.k-month-races i, .k-race-info h3 i { color: #dc9a8b; }
+.k-delete { color: #d3a49c; }
 .k-panel-item { border-left: 5px solid #a5aea7; }
 .k-panel-item a { color: #dca596; }
 .k-panel-done { border-left-color: #adebd5; }
 .k-panel-easy { border-left-color: #9bdac2; }
-@media (max-width: 700px) { .k-day .k-chip-easy { background: #31a579; } }
-@media (max-width: 700px) { .k-day .k-chip-quality { background: #ee724e; } }
+.k-panel-race { border-left-color: #dc9a8b; }
 @media (max-width: 899px) { .p-nav { border-bottom: 1px solid rgba(224, 242, 235, 0.08); background: rgba(30, 36, 33, 0.8); } }
 @media (max-width: 899px) { .p-tabbar { border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(27, 32, 29, 0.74); } }
 @media (max-width: 899px) { .p-tabbar a[aria-current="page"] { background: rgba(255, 255, 255, 0.09); } }
