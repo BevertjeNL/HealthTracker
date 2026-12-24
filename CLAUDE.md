@@ -14,6 +14,7 @@ Read the Next.js 16 docs relevant to what you're about to touch, resolved from `
 - **Neon Postgres**, accessed via `@neondatabase/serverless` HTTP driver + **Drizzle ORM** (`drizzle-orm/neon-http`) — one-shot HTTP queries, not a pooled/long-lived connection. No transactions spanning multiple round trips; backup restore uses one atomic Neon HTTP transaction.
 - **Recharts** for trend charts; `jose` for session signing.
 - Single-user app: password login with a signed stateless session cookie and a persistent 10-attempts-per-IP/15-minute limiter; no accounts or multi-tenant concerns.
+- Navigation: five tabs — Vandaag (`/`), Lichaam (`/lichaam`), Runs (`/runs`), Kalender (`/goal`), Cijfers (`/stats`) — plus Back-up. `/vorm` is a depth page behind Lichaam without its own tab.
 - UI language is Dutch (nl-NL); product name in the UI is **Pulse**. Light and dark follow the system setting (`colorScheme: "light dark"`, a `themeColor` per scheme). Dark colours are never written by hand: `src/app/dark.css` is generated from the light stylesheets, so after changing a colour in `globals.css`, `pulse.css` or `ios.css` run `npm run theme:generate` (a test fails when it is stale). Only the root tokens and the Recharts overrides live in `scripts/generate-dark-css.mjs`. The UI design system is `src/app/pulse.css` (`p-*` classes, shared series colours so a colour always means the same signal, mobile bottom tab bar). `src/app/globals.css` keeps only the legacy `c-*`/`g-*`/`an-*`/`w-*` classes still used by run detail, goal, weight panel and login; remove a class there when its last user goes.
 
 Files:
@@ -22,12 +23,15 @@ Files:
 src/db/schema.ts                        Drizzle schema: strava_tokens, activities (incl. nullable kind_override: manual race/not_race choice, never written by sync), health_metrics, training_goals (multiple saved race dates with optional event name; earliest upcoming is active), login_attempts (hashed source only)
 src/db/index.ts                         Neon client
 src/lib/strava.ts                       Strava OAuth token exchange/refresh + storage; getDetailedActivity() for per-run detail
+src/lib/strava-api.ts                   Pure: STRAVA_API_BASE_URL (the one place for the data API host; OAuth stays on strava.com/oauth), StravaHttpError, stravaFailureLog() (status only, never other error messages) and the activity:read_all scope check used by the OAuth callback
 src/lib/strava-id.ts                    Exact Strava activity/athlete ID selection: prefer id_str; reject unsafe numeric fallback
 src/lib/activity-id.ts                  Validate internal activities.id against PostgreSQL serial's signed 32-bit range before a query
 src/lib/sync.ts                         Full-history Strava run sync (upserts runs, preserves locally stored runs absent from a Strava response); afterwards fetches Strava detail (km splits, laps) for the 6 newest runs without it, stops at the first Strava error, never fails the sync because of it
 src/lib/activity-raw.ts                 preserveDetailedRaw(): conflict-update SQL that keeps fetched detail (splits_metric or _coach_detail_loaded) in activities.raw during sync; hasDetailedRaw() is the pure mirror of the 'missing detail' SQL condition in sync.ts
 src/lib/format.ts                       Shared date/pace/duration/km formatters (nl-NL locale)
 src/lib/health-import.ts                Apple Shortcuts/Health Auto Export payload parsing, HEALTH_METRIC_MAP, plausibility ranges, daily aggregation and unit normalization
+src/lib/sleep.ts                        Pure sleep analysis (latest night, 7-day vs. 4-week basis); a short or clearly below-normal recent night tones down a hard session
+src/lib/watch-workout.ts                Turns an interval prescription text into Apple Watch workout steps for the dashboard
 src/lib/weight-correction.ts            Validates date and weight for manual correction of an existing imported measurement
 src/lib/insights.ts                     Rule-based weight/run-performance summaries, buildTrainingAdvice() and buildInsights()
 src/lib/training-health.ts             Pure Strava × Apple Health link layer: per-run load (Banister TRIMP from heart rate, estimated without HR; max HR from the last 400 days), day/week series, acute vs. chronic load balance, health trends against a personal 7d-vs-28d baseline (newest value with its age, per-metric windows), efficiency index (m per beat vs. the median of the same run kind) fitness trend, next-day response profile per load bucket, previous-day HRV/RHR and nearby weight vs. efficiency correlations (min. 8 pairs, |r| ≥ 0.25), body alert and per-run body context (readiness judges the DAY BEFORE the run against the 21 days before it in own daily swings, z ≤ −1 for HRV or ≥ +1 for resting HR; the run day's own daily value is never used because it contains post-run readings)
@@ -102,6 +106,7 @@ src/components/BackupManager.tsx        Client flow for encrypted download, back
 src/components/PullToRefresh.tsx        Touch-only pull-to-refresh for the authenticated app (Strava sync at most every 2 min, then router.refresh); leaves charts, sliders, inputs and scrollable tables alone
 src/components/RunLessonCard.tsx        Post-run coaching card: meaning, what to keep, what to improve (the next run lives only on the dashboard)
 src/components/LiveCoachRefresh.tsx     Refreshes authenticated dynamic pages on focus and at most once a minute while visible
+src/app/login/LoginForm.tsx             Client login form
 src/components/GoalEditor.tsx           Accessible client-side add/edit race form with Server Action state
 src/components/DataRefreshButton.tsx    Dashboard refresh that stays in the app: Strava sync, then router refresh with a three-step animation (no Shortcuts link)
 src/components/TrendChart.tsx           Recharts ComposedChart (line/area; Area needs ComposedChart, not LineChart) with range-adaptive axes, optional manual Y-domain (chart-range.ts) and optional chartAside/chartFooter slots
@@ -120,12 +125,18 @@ src/components/{BodyAlert,WeekChart,BalanceChart,DotTrend,ScatterLink,ResponseBa
                                         Training × Health UI: body alert, Recharts week/balance charts, efficiency dots, correlation scatter, response bars, per-run body card
 scripts/import-apple-health-export.mjs  One-off gap fill from an Apple Health export.zip: all 19 mapped metrics, fills only NULL columns (COALESCE, existing values win), same plausibility ranges/unit normalisation as the ingest route, steps/energy take the highest single source per day (no phone+watch double count); --dry-run prints counts only
 public/icons/*                          App icon (progress ring + heartbeat + coral runner dot): SVG, PNG and maskable PWA icons, generated by scripts/generate-icons.mjs
+docs/audit-2026-11-18.md                Security and logic audit report
 public/favicon.ico                      Multi-size browser favicon
 public/apple-touch-icon.png             Apple home-screen/bookmark icon
 public/safari-pinned-tab.svg            Safari pinned-tab mask icon
 .github/workflows/quality.yml           Audit, lint, typecheck, tests and build in CI (Node 24, dummy env vars)
 docs/apple-shortcuts.md                 iPhone setup guide for the subscription-free Apple Shortcuts Health sync
 tests/activity-raw.test.mjs             Sync upsert keeps detailed raw (splits) instead of overwriting it
+tests/strava-api.test.mjs              API base URL, status-only failure logging and scope check
+tests/backup-format.test.mjs            Encrypted archive format, validation and limits
+tests/backup-restore.test.mjs           Snapshot and atomic restore against an isolated PostgreSQL
+tests/sleep.test.mjs                    Sleep baseline, freshness and concern thresholds
+tests/strava-id.test.mjs                Exact Strava ID selection and unsafe-number rejection
 tests/security.test.mjs                 Shared-secret and bounded JSON-body regression tests
 tests/activity-id.test.mjs              Internal activity-ID range regression test
 tests/health-import.test.mjs            Health payload parsing and unit-normalization regression tests
@@ -179,6 +190,20 @@ The app is used mostly as an iOS home-screen web app. Keep these rules when you 
 - **Launch images.** Changing the logo or page colours means re-running `python3 scripts/generate-splash.py` (needs Pillow) and keeping `SPLASH_DEVICES` and the Python `DEVICES` list identical.
 - **Previewing without real data.** The local sandbox has no database. To look at pages, preload a script (`NODE_OPTIONS=--require …`) that answers the Neon HTTP `/sql` fetch with synthetic rows, and sign a session cookie with `jose` and the dummy `SESSION_SECRET`. Never put real values in such a script.
 
+## Upcoming: Strava API base URL (early 2027)
+
+Strava emailed (received December 2026) that the data API moves to `https://v3.api.strava.com` in **early 2027**. No date yet; Strava will announce it. The earlier announcement (`https://api-v3.strava.com` from 4 January 2027) is withdrawn: never deploy that host, even if Strava's online changelog still shows it.
+
+- Until Strava confirms the date, keep `https://www.strava.com/api/v3`.
+- Change only `STRAVA_API_BASE_URL` in `src/lib/strava-api.ts` (and its test). OAuth stays on `https://www.strava.com/oauth/*` unless Strava says otherwise.
+- After the switch: deploy, run a manual sync and open a run whose detail is not loaded yet, then remove this section.
+
+Open risks from Strava's API Policy (effective 1 June 2026), not resolved in code; read the policy before relying on this summary:
+
+- Standard Tier apps require an active Strava subscription.
+- Section 6.2 limits caching of Strava data to 7 days and states no exception for your own data; this app keeps the full history and never removes runs deleted on Strava. Do not change that behaviour without asking the owner.
+- Section 5.3 forbids using Strava data in AI applications. Do not add an AI coaching layer on Strava data.
+
 ## Data definitions and timezone policy
 
 - `activities.start_date` is stored `timestamptz` — always in UTC as returned by Strava. Convert to local time (`Europe/Amsterdam`, via `src/lib/format.ts`) only at render time, never at write time.
@@ -186,7 +211,7 @@ The app is used mostly as an iOS home-screen web app. Keep these rules when you 
 - `training_goals.race_date` is also a plain local calendar date, chosen by the user. The single goal row has `id = 1`; dates for race planning use Europe/Amsterdam and UTC-noon calendar arithmetic, so daylight-saving transitions cannot shift the target day. Goal edits never change imported Strava or Apple Health rows.
 - Cumulative metrics (steps, active energy, exercise minutes, daylight minutes) are **summed** per calendar day. Resting HR, HRV, one-minute cardio recovery, walking heart-rate average, oxygen saturation, respiratory rate, walking speed/steadiness and the running-form metrics (power, stride length, vertical oscillation, ground contact time) are **averaged**. VO2 max, weight and six-minute-walk distance take the **last** chronological value. Values outside the plausibility ranges in `health-import.ts` are rejected. This mapping lives in `HEALTH_METRIC_MAP` in `src/lib/health-import.ts` — if you add a metric, decide its aggregation deliberately and document it there, don't default to "last" out of laziness.
 - Apple Shortcuts sends already aggregated daily values in kcal/kg and the other documented canonical units. Legacy Health Auto Export samples are aggregated server-side; `active_energy` is normalized from kJ to kcal and weight from lb/lbs to kg in `src/lib/health-import.ts`. New units need explicit tests before import.
-- Sleep is intentionally not accepted, imported or analyzed because the connected export does not provide usable sleep data. `sleep_hours` and `sleep_score` are legacy nullable columns only; do not re-enable them without confirming that reliable source data exists and adding fixtures/tests.
+- Sleep: only time actually asleep is imported (`asleep_minutes` or `sleep_hours` into `health_metrics.sleep_hours`, last value per day, 0.5–16 h) and analysed by `src/lib/sleep.ts`. `InBed` registrations are not sleep. `sleep_score` is a legacy column; never compute an artificial score.
 - `activities.raw` holds the Strava JSON for a run. `/api/strava/activity/[id]` stores the *detailed* activity with an internal `_coach_detail_loaded` marker, including any `splits_metric`, `laps` and `best_efforts` supplied by Strava. `syncStravaRuns()` writes the *summary* activity via `preserveDetailedRaw()` (`src/lib/activity-raw.ts`): existing detail is merged with refreshed summary keys, including when Strava supplied no splits. Otherwise the summary replaces raw. See Gotcha 10. No schema change is required.
 - Strava activity and athlete identifiers use `id_str` as the authoritative value. `stravaObjectId()` accepts an older numeric `id` only when it is a safe JavaScript integer. The full sync resolves every run ID before any upsert or deletion, so an unusable ID cannot trigger history reconciliation. Both external ID columns already use `text`; the app's own serial `activities.id` is a signed 32-bit internal key and must be parsed with `parseActivityId()` before a query.
 - All distances in the DB are meters; pace is precomputed at ingest as `avg_pace_min_per_km`. Don't re-derive pace from raw Strava fields in the UI layer — use the stored column so there's one source of truth.
@@ -273,6 +298,7 @@ npm run build        # production build
 npm run lint          # eslint
 npm run typecheck     # TypeScript without emitting files
 npm test              # regression tests
+npm run icons:generate # redraw the app icons
 npm run theme:generate # regenerate src/app/dark.css after changing light colours
 npm run db:push       # push schema changes to Neon
 npm run db:generate   # generate SQL migration files (not currently used)
@@ -289,7 +315,7 @@ npm run db:studio     # Drizzle Studio GUI against the live DB
 6. **`vercel link` / `vercel env pull`** is the only path to a local `DATABASE_URL` — the DB was provisioned through Vercel's Storage tab, not neon.com directly, so there's no separate manual Neon dashboard step.
 7. **If ingest silently produces zero rows**, inspect the payload's *shape* (metric names present, point counts, date range) — never its values, see Security rules — before assuming the DB or auth is broken.
 8. **Vercel aliases can become stale.** The production deployment and `git-main` alias have diverged before. Compare deployment IDs after each merge and explicitly repair the alias before calling the work live.
-9. **Sleep is intentionally skipped.** Do not add sleep to Apple Shortcuts or Health Auto Export instructions or insights merely because nullable legacy columns still exist.
+9. **Only time asleep counts as sleep.** Without sleep phases from the Watch the field stays empty; never substitute time in bed.
 10. **Sync must not clobber detailed splits.** The sync only has summary activities; writing `raw: <summary>` directly in the `onConflictDoUpdate` set would wipe `splits_metric` fetched via `/api/strava/activity/[id]` (this happened until the fix). Always set `raw` through `preserveDetailedRaw(activities.raw)`. Side effect: detail-only keys can go stale if an activity is edited/cropped on Strava after its detail was fetched — re-fetch detail on the run page to refresh them.
 11. **The refresh button never opens Shortcuts.** A web app cannot read Apple Health or start a Shortcut in the background, so `DataRefreshButton` only syncs Strava and re-reads the database with a step animation. Health data arrives through iPhone automations (`docs/apple-shortcuts.md`, step 6).
 12. **Local branches can be stale.** PRs are squash-merged; always branch from a fresh `origin/main`, not from an old `codex/*` or `claude/*` branch.
@@ -301,11 +327,11 @@ npm run db:studio     # Drizzle Studio GUI against the live DB
 ## Not built yet (known gaps)
 
 - No manual light/dark switch (the system setting decides), no iOS Dynamic Type support (fixed px sizes), launch images exist for portrait only, and white text on the coral fills (`.st-persona`, `.st-delta-down`) is 2.9:1 in both schemes.
-- No AI-generated coaching/advice layer; current insights are deliberately rule-based observations.
+- No AI-generated coaching/advice layer; current insights are deliberately rule-based observations (see also the Strava AI restriction above).
 - Health payload parsing, unit conversion and insight rules have synthetic regression tests. Never add real health values as fixtures.
 - Database changes still use direct `db:push`; versioned migrations and a tested provider-level Neon restore procedure remain future work. The app's portable encrypted backup restore is covered by an isolated PostgreSQL integration test.
-- `health_metrics.sleep_hours`, `.sleep_score` and `.raw` are legacy columns and are not populated.
+- `health_metrics.sleep_score` and `.raw` are legacy columns and are not populated.
 - Cardio recovery and walking heart-rate insights remain unavailable until enough daily samples have accumulated.
 - The 11 extended Health metrics (oxygen saturation … ground contact time) are shown on `/lichaam` and feed the body alert, but stay empty until the Shortcut sends them.
 - `buildInsights()` in `insights.ts` is not rendered anywhere since the redesign; `training-health.ts` supersedes it for the Health links.
-- The Apple Shortcut sends only eight core metrics. Running power, stride, ground contact, vertical oscillation, exercise minutes, respiratory rate and oxygen saturation are accepted by the ingest route but arrive only via the one-off export script; see `docs/apple-shortcuts.md` for the optional extension.
+- The basic Apple Shortcut sends the eight core metrics plus time asleep. Running power, stride, ground contact, vertical oscillation, exercise minutes, respiratory rate and oxygen saturation are accepted by the ingest route but arrive only via the one-off export script; see `docs/apple-shortcuts.md` for the optional extension.

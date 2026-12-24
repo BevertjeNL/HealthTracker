@@ -1,5 +1,6 @@
 import { db } from "@/db";
 import { stravaTokens } from "@/db/schema";
+import { STRAVA_API_BASE_URL, StravaHttpError } from "@/lib/strava-api";
 
 const STRAVA_TOKEN_URL = "https://www.strava.com/oauth/token";
 
@@ -21,7 +22,7 @@ export async function exchangeCodeForToken(code: string) {
       grant_type: "authorization_code",
     }),
   });
-  if (!res.ok) throw new Error(`Strava token exchange failed with status ${res.status}`);
+  if (!res.ok) throw new StravaHttpError("token exchange", res.status);
   return (await res.json()) as StravaTokenResponse;
 }
 
@@ -36,7 +37,7 @@ async function refreshToken(refreshToken: string) {
       grant_type: "refresh_token",
     }),
   });
-  if (!res.ok) throw new Error(`Strava token refresh failed with status ${res.status}`);
+  if (!res.ok) throw new StravaHttpError("token refresh", res.status);
   return (await res.json()) as StravaTokenResponse;
 }
 
@@ -69,10 +70,10 @@ export async function getValidAccessToken(): Promise<string> {
 
 export async function getDetailedActivity(stravaId: string, token?: string) {
   const accessToken = token ?? await getValidAccessToken();
-  const response = await fetch(`https://www.strava.com/api/v3/activities/${encodeURIComponent(stravaId)}`, {
+  const response = await fetch(`${STRAVA_API_BASE_URL}/activities/${encodeURIComponent(stravaId)}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
   });
-  if (!response.ok) throw new Error(`Strava activity detail failed with status ${response.status}`);
+  if (!response.ok) throw new StravaHttpError("activity detail", response.status);
   return await response.json() as Record<string, unknown>;
 }

@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
 import { KIND_OVERRIDES, type KindOverride } from "@/lib/run-analysis";
+import { stravaFailureLog } from "@/lib/strava-api";
 import { syncStravaRuns } from "@/lib/sync";
 import { hasAuthenticatedSession } from "@/lib/session-server";
 
@@ -18,7 +19,8 @@ export async function syncRunsAction(): Promise<{ synced?: number; error?: strin
     revalidatePath("/runs");
     revalidatePath("/");
     return result;
-  } catch {
+  } catch (error) {
+    console.error(stravaFailureLog("Strava sync", error));
     return { error: "Synchroniseren is mislukt. Probeer het later opnieuw." };
   }
 }

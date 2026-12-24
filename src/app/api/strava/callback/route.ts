@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { exchangeCodeForToken, saveTokens } from "@/lib/strava";
+import { hasActivityReadAll } from "@/lib/strava-api";
 import { stravaObjectId } from "@/lib/strava-id";
 import { safeEqual } from "@/lib/security";
 import { hasAuthenticatedSession } from "@/lib/session-server";
@@ -35,6 +36,13 @@ export async function GET(request: Request) {
   }
   if (!code) {
     return NextResponse.json({ error: "Missing code" }, { status: 400 });
+  }
+
+  if (!hasActivityReadAll(url.searchParams.get("scope"))) {
+    return NextResponse.json(
+      { error: "Geen toegang tot al je activiteiten. Koppel opnieuw en laat dat vinkje aanstaan." },
+      { status: 400 },
+    );
   }
 
   try {
