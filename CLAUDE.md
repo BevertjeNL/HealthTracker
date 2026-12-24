@@ -40,6 +40,7 @@ src/lib/recovery.ts                     Readiness/recovery score from HRV, resti
 src/lib/half-marathon.ts                buildHalfMarathonPlan(): phase, progress towards 21.1 km, adjustments and example week from the last 28/42 days of runs
 src/lib/goal-plan.ts                    Pure race-goal validation, upcoming-race sorting, calendar-day arithmetic, preparation start window and rolling training schedule from goal, Strava history, recent split warning and recovery/load context
 src/lib/advice.ts                       Pure analysis + tips: buildRecoveryAdvice (HRV/RHR vs own swing, load balance, alert), buildWeightAdvice (4/12-week averages, kg/week, min. 3 measurements), buildRunAdvice (volume growth, easy/hard share, long run share, fitness), buildAdviceSet() = one call for dashboard, /lichaam and /runs
+src/lib/goal-time.ts                    Pure target-time reference per distance: prediction (Riegel on the strongest run or best effort of 26 weeks, +3% without long runs, min. 3 runs), best recorded time of 12 months and the verdict voorzichtig / goed / ambitieus / te scherp by weeks left
 src/lib/race-calendar.ts               Pure month grid (Monday first) with done runs, planned sessions and races per day, week km, month parsing/shifting, current week
 src/lib/coach.ts                        Pure coach orchestration: 7-day load versus a 4-week basis, today’s advice and reasons, per-run Strava/Health evidence, post-run recovery comparison, split warning and next step
 src/lib/coach-verdict.ts                Pure colored judgments and concrete actions for load, recovery, goal readiness and each run (no UI renders them since the de-duplication; tests keep them)
@@ -93,13 +94,13 @@ src/app/pulse.css                       Pulse design system v2 (p-* classes, sha
 src/app/actions.ts                     Authenticated Server Action to update or clear one day's weight while preserving its other Health metrics
 src/app/runs/page.tsx                   Training journal: summary tiles, filters (?type=, ?alle=1: Alles, Wedstrijd = confirmed only, Te bevestigen = name-only race guesses with confirm buttons, Rustig, Lange duur, Interval), one compact row per run (date, race badge, short verdict tag, distance, time, pace, heart rate, load, half-marathon time at 21.0975 km); coach text and 'Doe dit' live on the run page
 src/app/stats/page.tsx                  Read-only "Cijfers" tab: colourful statistics overview (totals, per year/month, comparisons, trend, run days, records, fun facts) built from run-stats.ts
-src/app/goal/page.tsx                   "Kalender" tab: countdown, month calendar (?maand=YYYY-MM&dag=YYYY-MM-DD) with done runs, planned sessions and races; selected-day panel with session text, race edit/delete and add-race form prefilled with that day; race list; preparation assessment
+src/app/goal/page.tsx                   "Kalender" tab: add-race button on top (?nieuw=1), three months side by side (?maand=YYYY-MM first month, ?dag= selected day) with solid coral race days, selected-day panel, race list with countdown, target time, verdict and edit (?wijzig=id), preparation assessment
 src/app/goal/actions.ts                Session-protected Server Actions for adding, editing and deleting saved races with validation and revalidation
 src/app/runs/actions.ts                 Authenticated Server Actions: manual Strava sync (syncRunsAction) and setRunKindAction (writes activities.kind_override: race, not_race, easy, long, interval or cleared)
 src/app/runs/[id]/page.tsx              Post-run coach: start/middle/finish/load story, body context card (morning before, load, morning after, Watch form), next step, adjustable chart and split tools Also shows the short verdict, 'Doe dit' and, for runs of 20-22.5 km, the half-marathon time at exactly 21.0975 km
 src/components/PrChart.tsx              Server-rendered SVG per PR distance (/stats): one column per year with runs, y-axis with times, faint dots = attempts, line = best of each year, dashed line = next round-time milestone (MILESTONES in run-stats.ts)
-src/components/{AdviceCard,RaceCalendar,WeekStrip}.tsx
-                                        Advice card/glance, month calendar (server-rendered links, mobile dots) and the dashboard week strip
+src/components/{AdviceCard,RaceCalendar,WeekStrip,TargetAdvice}.tsx
+                                        Advice card/glance, three-month calendar (server-rendered links) and the dashboard week strip
 src/components/AppLogo.tsx              Shared Pulse wordmark used throughout the UI
 src/components/CoachNav.tsx             Client component: shared navigation (desktop top bar from 900px, floating bottom tab bar below, backup utility link and logout) for the five tabs Vandaag, Lichaam, Runs, Kalender, Cijfers (/vorm belongs to Lichaam); falls back to the pathname when no `active` is passed (loading.tsx); re-tapping the active tab scrolls to top
 src/components/BackupManager.tsx        Client flow for encrypted download, backup inspection, pre-restore safety download and explicit restore confirmation
@@ -107,7 +108,7 @@ src/components/PullToRefresh.tsx        Touch-only pull-to-refresh for the authe
 src/components/RunLessonCard.tsx        Post-run coaching card: meaning, what to keep, what to improve (the next run lives only on the dashboard)
 src/components/LiveCoachRefresh.tsx     Refreshes authenticated dynamic pages on focus and at most once a minute while visible
 src/app/login/LoginForm.tsx             Client login form
-src/components/GoalEditor.tsx           Accessible client-side add/edit race form with Server Action state
+src/components/GoalEditor.tsx           Client add/edit race form (controlled fields): target as total time in hour/min/sec with live reference and verdict
 src/components/DataRefreshButton.tsx    Dashboard refresh that stays in the app: Strava sync, then router refresh with a three-step animation (no Shortcuts link)
 src/components/TrendChart.tsx           Recharts ComposedChart (line/area; Area needs ComposedChart, not LineChart) with range-adaptive axes, optional manual Y-domain (chart-range.ts) and optional chartAside/chartFooter slots
 src/components/WeightChartPanel.tsx     Active overview weight chart: draggable X (period) and Y (kg) sliders, period presets, raw/smoothed toggle, collapsed exact inputs; settings persist in localStorage (pulse.weight-chart.v1)
@@ -162,6 +163,7 @@ tests/weight-trend.test.mjs            Smoothing dampens daily changes without a
 tests/metric-guide.test.mjs              Personal-swing severity, badge labels, explanations without baseline and for stale data
 tests/training-health.test.mjs         Load model, 28-day balance gate, baseline/stale handling, fitness windows, response profile, correlation minimums, body alert, run body context, readiness from the day before in own swings (run-day readings ignored)
 tests/advice.test.mjs                  Recovery/weight/run advice tones, minimum samples, tip caps
+tests/goal-time.test.mjs                Prediction minimum, best efforts, endurance margin, verdict levels, exact target time
 tests/race-calendar.test.mjs           Month grid shape, month navigation and validation, entries per day
 vercel.json                             Daily cron hitting /api/strava/sync (05:00 UTC)
 drizzle.config.ts                       Points at src/db/schema.ts, reads DATABASE_URL
@@ -214,6 +216,7 @@ Open risks from Strava's API Policy (effective 1 June 2026), not resolved in cod
 - Sleep: only time actually asleep is imported (`asleep_minutes` or `sleep_hours` into `health_metrics.sleep_hours`, last value per day, 0.5–16 h) and analysed by `src/lib/sleep.ts`. `InBed` registrations are not sleep. `sleep_score` is a legacy column; never compute an artificial score.
 - `activities.raw` holds the Strava JSON for a run. `/api/strava/activity/[id]` stores the *detailed* activity with an internal `_coach_detail_loaded` marker, including any `splits_metric`, `laps` and `best_efforts` supplied by Strava. `syncStravaRuns()` writes the *summary* activity via `preserveDetailedRaw()` (`src/lib/activity-raw.ts`): existing detail is merged with refreshed summary keys, including when Strava supplied no splits. Otherwise the summary replaces raw. See Gotcha 10. No schema change is required.
 - Strava activity and athlete identifiers use `id_str` as the authoritative value. `stravaObjectId()` accepts an older numeric `id` only when it is a safe JavaScript integer. The full sync resolves every run ID before any upsert or deletion, so an unusable ID cannot trigger history reconciliation. Both external ID columns already use `text`; the app's own serial `activities.id` is a signed 32-bit internal key and must be parsed with `parseActivityId()` before a query.
+- `training_goals.target_time_s` is the total target time as typed (nullable for older races); `target_pace_sec_per_km` is derived from it for the training plan. Read the time through `raceTimeS()`.
 - All distances in the DB are meters; pace is precomputed at ingest as `avg_pace_min_per_km`. Don't re-derive pace from raw Strava fields in the UI layer — use the stored column so there's one source of truth.
 
 ## Minimum sample size for insights

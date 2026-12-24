@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { trainingGoals } from "@/db/schema";
-import { goalDate, parseGoalInput } from "@/lib/goal-plan";
+import { goalDate, parseGoalInput, timeFromParts } from "@/lib/goal-plan";
 import { hasAuthenticatedSession } from "@/lib/session-server";
 
 export type GoalActionState = { message: string; ok: boolean };
 
 export async function saveTrainingGoalAction(_previous: GoalActionState, formData: FormData): Promise<GoalActionState> {
   if (!(await hasAuthenticatedSession())) return { message: "Je sessie is verlopen. Log opnieuw in.", ok: false };
-  const parsed = parseGoalInput(formData.get("distanceM"), formData.get("raceDate"), formData.get("targetPace"), goalDate(new Date()), formData.get("name"));
+  const parsed = parseGoalInput(formData.get("distanceM"), formData.get("raceDate"), timeFromParts(formData.get("targetH"), formData.get("targetM"), formData.get("targetS")), goalDate(new Date()), formData.get("name"));
   if (!parsed.goal) return { message: parsed.error ?? "Controleer je doel.", ok: false };
   const rawId = formData.get("id");
   const id = typeof rawId === "string" && /^[1-9]\d*$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;

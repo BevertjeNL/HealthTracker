@@ -26,7 +26,7 @@ const schema = `
   );
   CREATE TABLE training_goals (
     id integer PRIMARY KEY, distance_m integer NOT NULL, race_date date NOT NULL,
-    target_pace_sec_per_km integer NOT NULL, name text, updated_at timestamptz NOT NULL
+    target_pace_sec_per_km integer NOT NULL, target_time_s integer, name text, updated_at timestamptz NOT NULL
   );
 `;
 
@@ -55,7 +55,7 @@ function sampleData() {
     }],
     training_goals: [{
       id: 1, distance_m: 10000, race_date: "2027-04-18",
-      target_pace_sec_per_km: 330, name: "Synthetische Loop", updated_at: "2026-11-18T09:00:00.000Z",
+      target_pace_sec_per_km: 330, target_time_s: 3300, name: "Synthetische Loop", updated_at: "2026-11-18T09:00:00.000Z",
     }, {
       id: 2, distance_m: 21097, race_date: "2027-10-17",
       target_pace_sec_per_km: 350, updated_at: "2026-11-18T09:00:00.000Z",
