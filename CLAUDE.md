@@ -74,7 +74,7 @@ src/app/api/strava/activity/[id]/route.ts POST, session-protected: fetches Strav
 src/app/api/health/ingest/route.ts      GET metric contract + protected POST ingest for Apple Shortcuts and legacy Health Auto Export payloads; upserts health_metrics
 src/app/api/backup/*                    Authenticated export, inspection and confirmed restore; current-data safety download required before restore
 src/app/backup/*                        Private backup page and styles (manual encrypted download and two-step restore)
-src/app/layout.tsx                      Pulse metadata (noindex), favicon/Apple/Safari/PWA integration and authenticated shell
+src/app/layout.tsx                      Pulse metadata (noindex), favicon/Apple/Safari/PWA integration and authenticated shell; icon URLs carry ?v=N (also in manifest.ts), raise it when the icon design changes because Safari caches icons by URL
 src/app/manifest.ts                     PWA manifest and installable app icons
 src/app/globals.css                     Tailwind import plus the hand-written Pulse/coach design system
 src/app/ios.css                         iPhone/iPad layer loaded last: safe areas, dvh, floating tab bar (<900px) with sticky blurred top bar, 44px tap targets and pressed states on touch, no hover tricks, 16px inputs (no iOS focus zoom), scrollable chips, segmented controls, login on small screens, pull-to-refresh and skeleton styles
