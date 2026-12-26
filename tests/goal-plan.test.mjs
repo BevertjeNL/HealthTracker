@@ -167,3 +167,27 @@ test("race name is optional, trimmed, cleaned and length limited", () => {
   assert.equal(parseGoalInput("21097", "2026-11-04", 6752, "2026-10-07", "   ").goal.name, null);
   assert.ok(parseGoalInput("21097", "2026-11-04", 6752, "2026-10-07", "x".repeat(61)).error);
 });
+
+const runOn = (date, distanceM, name = "Loop") => ({ startDate: new Date(`${date}T10:00:00Z`), distanceM, movingTimeS: distanceM / 1000 * 360, avgPaceMinPerKm: 6, name });
+const history = ["2026-09-06", "2026-09-13", "2026-09-20", "2026-09-27"].map((date) => runOn(date, 16000));
+const planned = (plan, date) => plan.weeks.flatMap((week) => week.days).find((day) => day.date === date);
+
+test("two run days in a row move the long run and replace the easy run that follows", () => {
+  const saturday = new Date("2026-10-10T20:00:00Z");
+  const before = buildGoalPlan(goal, history, context, saturday);
+  assert.equal(planned(before, "2026-10-11").tone, "long");
+  const after = buildGoalPlan(goal, [...history, runOn("2026-10-09", 10000), runOn("2026-10-10", 7000)], context, saturday);
+  assert.equal(planned(after, "2026-10-11").tone, "rest");
+  assert.equal(planned(after, "2026-10-12").tone, "long");
+  assert.match(planned(after, "2026-10-12").note, /twee dagen achter elkaar/);
+  assert.equal(planned(after, "2026-10-13").tone, "rest");
+});
+
+test("a long run or fast session that was already run is not asked again", () => {
+  const saturday = new Date("2026-10-10T20:00:00Z");
+  const long = buildGoalPlan(goal, [...history, runOn("2026-10-09", 18000)], context, saturday);
+  assert.match(planned(long, "2026-10-11").note, /al gelopen/);
+  const wednesday = new Date("2026-10-07T20:00:00Z");
+  const fast = buildGoalPlan(goal, [...history, runOn("2026-10-07", 8000, "Interval 6x800")], context, wednesday);
+  assert.match(planned(fast, "2026-10-08").note, /al gedaan/);
+});
