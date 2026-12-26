@@ -27,26 +27,26 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/favicon.ico",
+        url: "/favicon.ico?v=2",
         sizes: "16x16 32x32 48x48",
         type: "image/x-icon",
       },
       {
-        url: "/icons/icon.svg",
+        url: "/icons/icon.svg?v=2",
         sizes: "any",
         type: "image/svg+xml",
       },
     ],
-    shortcut: "/favicon.ico",
+    shortcut: "/favicon.ico?v=2",
     apple: {
-      url: "/apple-touch-icon.png",
+      url: "/apple-touch-icon.png?v=2",
       sizes: "180x180",
       type: "image/png",
     },
     other: [
       {
         rel: "mask-icon",
-        url: "/safari-pinned-tab.svg",
+        url: "/safari-pinned-tab.svg?v=2",
         color: "#183e2e",
       },
     ],
