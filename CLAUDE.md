@@ -106,7 +106,7 @@ src/components/CoachNav.tsx             Client component: shared navigation (des
 src/components/BackupManager.tsx        Client flow for encrypted download, backup inspection, pre-restore safety download and explicit restore confirmation
 src/components/PullToRefresh.tsx        Touch-only pull-to-refresh for the authenticated app (Strava sync at most every 2 min, then router.refresh); leaves charts, sliders, inputs and scrollable tables alone
 src/components/RunLessonCard.tsx        Post-run coaching card: meaning, what to keep, what to improve (the next run lives only on the dashboard)
-src/components/LiveCoachRefresh.tsx     Imports new Strava runs when the app is opened or focused (at most every 15 min) and refreshes authenticated dynamic pages on focus and once a minute while visible
+src/components/LiveCoachRefresh.tsx     Refreshes authenticated dynamic pages on focus and at most once a minute while visible
 src/app/login/LoginForm.tsx             Client login form
 src/components/GoalEditor.tsx           Client add/edit race form (controlled fields): target as total time in hour/min/sec with live reference and verdict
 src/components/DataRefreshButton.tsx    Dashboard refresh that stays in the app: Strava sync, then router refresh with a three-step animation (no Shortcuts link)
