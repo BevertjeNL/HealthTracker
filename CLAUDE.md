@@ -38,7 +38,7 @@ src/lib/training-health.ts             Pure Strava × Apple Health link layer: p
 src/lib/metric-guide.ts               Pure plain-language guide per Health metric (what it is, how to read it, likely causes), badge labels/tones and describeTrend(): explains nu vs. basis vs. personal swing. Type-only imports so it is client-safe
 src/lib/recovery.ts                     Readiness/recovery score from HRV, resting HR, cardio recovery and walking HR vs. personal baseline (min. 5 baseline samples, freshness check)
 src/lib/half-marathon.ts                buildHalfMarathonPlan(): phase, progress towards 21.1 km, adjustments and example week from the last 28/42 days of runs
-src/lib/goal-plan.ts                    Pure race-goal validation, upcoming-race sorting, calendar-day arithmetic, preparation start window and rolling training schedule from goal, Strava history, recent split warning and recovery/load context
+src/lib/goal-plan.ts                    Pure race-goal validation, upcoming-race sorting, calendar-day arithmetic, preparation start window and rolling training schedule from goal, Strava history, recent split warning and recovery/load context; adaptToRuns() then weighs the coming days against what was really run (done long/fast sessions dropped, heavy session a day later without rest, no easy run right after a run; race week untouched)
 src/lib/advice.ts                       Pure analysis + tips: buildRecoveryAdvice (HRV/RHR vs own swing, load balance, alert), buildWeightAdvice (4/12-week averages, kg/week, min. 3 measurements), buildRunAdvice (volume growth, easy/hard share, long run share, fitness), buildAdviceSet() = one call for dashboard, /lichaam and /runs
 src/lib/goal-time.ts                    Pure target-time reference per distance: prediction (Riegel on the strongest run or best effort of 26 weeks, +3% without long runs, min. 3 runs), best recorded time of 12 months and the verdict voorzichtig / goed / ambitieus / te scherp by weeks left
 src/lib/race-calendar.ts               Pure month grid (Monday first) with done runs, planned sessions and races per day, week km, month parsing/shifting, current week
@@ -106,7 +106,7 @@ src/components/CoachNav.tsx             Client component: shared navigation (des
 src/components/BackupManager.tsx        Client flow for encrypted download, backup inspection, pre-restore safety download and explicit restore confirmation
 src/components/PullToRefresh.tsx        Touch-only pull-to-refresh for the authenticated app (Strava sync at most every 2 min, then router.refresh); leaves charts, sliders, inputs and scrollable tables alone
 src/components/RunLessonCard.tsx        Post-run coaching card: meaning, what to keep, what to improve (the next run lives only on the dashboard)
-src/components/LiveCoachRefresh.tsx     Refreshes authenticated dynamic pages on focus and at most once a minute while visible
+src/components/LiveCoachRefresh.tsx     Imports new Strava runs when the app is opened or focused (at most every 15 min) and refreshes authenticated dynamic pages on focus and once a minute while visible
 src/app/login/LoginForm.tsx             Client login form
 src/components/GoalEditor.tsx           Client add/edit race form (controlled fields): target as total time in hour/min/sec with live reference and verdict
 src/components/DataRefreshButton.tsx    Dashboard refresh that stays in the app: Strava sync, then router refresh with a three-step animation (no Shortcuts link)

@@ -100,6 +100,8 @@ export function buildNextRun({ runs, coach, body, planDays }: NextRunInput): Nex
   if (loadPct != null && loadPct > 30) basis.push(`Weekbelasting ${loadPct}% boven je basis`);
   if (body.alertLevel !== "ok") basis.push("Lichaamssignalen wijken af");
   if (coach.sleep.concern && offset <= 1) basis.push("Korte nacht: rustig houden");
+  const planNote = source === "schema" ? planDays?.find((day) => day.date === date)?.note : undefined;
+  if (planNote) basis.unshift(planNote);
   if (basis.length < 3 && coach.load.baselineKm != null && found.kind !== "quality" && found.kind !== "rest") basis.push(`Afstand volgt uit je weekbasis van ${km(Math.round(coach.load.baselineKm))} km`);
 
   const delayed = minOffset > 0;
