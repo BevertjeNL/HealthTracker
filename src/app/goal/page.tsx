@@ -43,7 +43,13 @@ export default async function GoalPage({ searchParams }: { searchParams: Promise
   const selected = isDay(query.dag) ? query.dag : null;
   const start = isMonth(query.maand) ? query.maand : selected && (selected.slice(0, 7) < today.slice(0, 7) || selected.slice(0, 7) > shiftMonth(today.slice(0, 7), 2)) ? selected.slice(0, 7) : today.slice(0, 7);
   const calendarRuns = toCalendarRuns(runs);
-  const months = [0, 1, 2].map((offset) => buildCalendarMonth(shiftMonth(start, offset), today, { planDays, races: saved, runs: calendarRuns }));
+  // A year back and a year ahead, plus the requested month when it lies outside that.
+  const thisMonth = today.slice(0, 7);
+  const from = [shiftMonth(thisMonth, -12), start].sort()[0];
+  const until = [shiftMonth(thisMonth, 13), shiftMonth(start, 2)].sort()[1];
+  const monthKeys: string[] = [];
+  for (let month = from; month <= until && monthKeys.length < 48; month = shiftMonth(month, 1)) monthKeys.push(month);
+  const months = monthKeys.map((month) => buildCalendarMonth(month, today, { planDays, races: saved, runs: calendarRuns }));
   const selectedDay = selected ? buildCalendarMonth(selected.slice(0, 7), today, { planDays, races: saved, runs: calendarRuns }).weeks.flatMap((week) => week.days).find((day) => day.date === selected) ?? null : null;
   const canAddOn = (date: string) => daysBetween(date, today) >= 1 && daysBetween(date, today) <= 365 && !saved.some((race) => race.raceDate === date);
   const addDate = selected && canAddOn(selected) ? selected : "";
@@ -60,7 +66,7 @@ export default async function GoalPage({ searchParams }: { searchParams: Promise
       <summary>+ Wedstrijd toevoegen</summary>
       <div className="k-add-body"><GoalEditor goal={null} defaultDate={addDate} {...editorRange} /></div>
     </details>
-    <section className="p-section" aria-label="Kalender"><RaceCalendar months={months} selected={selected} /></section>
+    <section className="p-section" aria-label="Kalender"><RaceCalendar months={months} start={start} current={thisMonth} selected={selected} /></section>
     {selectedDay && selected && <section className="k-panel" id="dag" aria-label="Geselecteerde dag">
       <div className="k-panel-head"><div><span className="p-overline">{selected === today ? "VANDAAG" : selected < today ? "EERDER" : "GEPLAND"}</span><h2>{dateText(selected)}</h2></div></div>
       {selectedDay.entries.length === 0 && <p className="k-panel-empty">{selected < today ? "Op deze dag is niet gelopen." : plan?.phase === "voorbereiding" && daysBetween(selected, today) <= 28 ? "Rustdag in je schema." : "Nog niets gepland."}</p>}
