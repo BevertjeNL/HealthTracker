@@ -454,7 +454,11 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .k-cal-actions { display: flex; align-items: center; gap: 8px; }
 .k-nav { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--p-line); border-radius: 12px; color: var(--p-ink); background: var(--p-soft); font-size: 24px; line-height: 1; font-weight: 700; }
 .k-today { min-height: 44px; padding: 0 14px; display: grid; place-items: center; border-radius: 12px; color: var(--p-on-ink); background: var(--p-ink); font-size: 14px; font-weight: 750; }
-.k-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
+.k-months { position: relative; display: flex; gap: 28px; align-items: flex-start; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; visibility: hidden; cursor: grab; }
+.k-months.is-ready { visibility: visible; }
+.k-months.is-dragging { scroll-snap-type: none; cursor: grabbing; -webkit-user-select: none; user-select: none; }
+.k-months::-webkit-scrollbar { display: none; }
+.k-month { flex: 0 0 calc((100% - 56px) / 3); min-width: 0; scroll-snap-align: start; }
 .k-month h2 { margin: 0 0 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--p-ink); font-size: 19px; font-weight: 800; letter-spacing: -.02em; text-transform: capitalize; }
 .k-month h2 small { color: var(--p-muted); font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; }
 .k-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -516,7 +520,7 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .k-note { margin: 14px 0 0; color: var(--p-muted); font-size: 14px; }
 
 @media (max-width: 980px) {
-  .k-months { grid-template-columns: 1fr; }
+  .k-month { flex-basis: 100%; }
   .p-glances { grid-template-columns: 1fr; }
   .p-advice-grid { grid-template-columns: 1fr; }
 }

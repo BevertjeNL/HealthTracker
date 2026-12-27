@@ -10,11 +10,11 @@ const MIN_SPINNER_MS = 700;
 // A full Strava sync is not needed on every pull; within this window only the page data is re-read.
 const SYNC_COOLDOWN_MS = 2 * 60_000;
 // Elements that scroll or drag on their own must keep their gesture.
-const OWN_GESTURE = "input, select, textarea, [role='slider'], .rs, .st-heat-scroll, .st-months-wrap, .an-table-wrap, .p-coverage, .recharts-wrapper";
+const OWN_GESTURE = "input, select, textarea, [role='slider'], .rs, .st-heat-scroll, .st-months-wrap, .an-table-wrap, .p-coverage, .recharts-wrapper, .k-months";
 
 type Phase = "idle" | "pulling" | "ready" | "loading";
 
-// Standalone web apps on iOS have no native pull-to-refresh. This one syncs Strava (rate limited) and re-reads the page.
+// Standalone web apps on iOS and Safari on the Mac have no pull-to-refresh of their own here. This one syncs Strava (rate limited) and re-reads the page.
 export function PullToRefresh() {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
@@ -23,7 +23,7 @@ export function PullToRefresh() {
   const lastSync = useRef(0);
 
   useEffect(() => {
-    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
     let startY = 0;
     let startX = 0;
     let tracking = false;
@@ -87,6 +87,31 @@ export function PullToRefresh() {
       else { setPull(0); setPhaseBoth("idle"); }
     }
 
+    // Mac trackpad: a two-finger pull that starts at the top of the page does the same as a pull on the iPhone.
+    let wheelPull = 0;
+    let wheelFromTop = false;
+    let wheelEnd = 0;
+    function endWheel() {
+      wheelEnd = 0;
+      if (phaseRef.current === "ready") void refresh();
+      else if (phaseRef.current !== "loading") { setPull(0); setPhaseBoth("idle"); }
+    }
+    function onWheel(event: WheelEvent) {
+      if (phaseRef.current === "loading") return;
+      if (!wheelEnd) { wheelPull = 0; wheelFromTop = window.scrollY <= 0 && !(event.target as Element | null)?.closest(OWN_GESTURE); }
+      else window.clearTimeout(wheelEnd);
+      wheelEnd = window.setTimeout(endWheel, 180);
+      if (!wheelFromTop || event.ctrlKey || event.deltaMode !== 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      wheelPull = Math.max(0, wheelPull - event.deltaY);
+      // Heavier resistance than touch, so momentum from a small flick does not trigger a sync.
+      setPull(Math.min(MAX_PULL, wheelPull * 0.3));
+      setPhaseBoth(pull >= THRESHOLD ? "ready" : pull > 0 ? "pulling" : "idle");
+    }
+
+    if (!touch) {
+      window.addEventListener("wheel", onWheel, { passive: true });
+      return () => { window.clearTimeout(wheelEnd); window.removeEventListener("wheel", onWheel); };
+    }
     window.addEventListener("touchstart", onStart, { passive: true });
     window.addEventListener("touchmove", onMove, { passive: true });
     window.addEventListener("touchend", onEnd);

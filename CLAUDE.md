@@ -94,17 +94,18 @@ src/app/pulse.css                       Pulse design system v2 (p-* classes, sha
 src/app/actions.ts                     Authenticated Server Action to update or clear one day's weight while preserving its other Health metrics
 src/app/runs/page.tsx                   Training journal: summary tiles, filters (?type=, ?alle=1: Alles, Wedstrijd = confirmed only, Te bevestigen = name-only race guesses with confirm buttons, Rustig, Lange duur, Interval), one compact row per run (date, race badge, short verdict tag, distance, time, pace, heart rate, load, half-marathon time at 21.0975 km); coach text and 'Doe dit' live on the run page
 src/app/stats/page.tsx                  Read-only "Cijfers" tab: colourful statistics overview (totals, per year/month, comparisons, trend, run days, records, fun facts) built from run-stats.ts
-src/app/goal/page.tsx                   "Kalender" tab: add-race button on top (?nieuw=1), three months side by side (?maand=YYYY-MM first month, ?dag= selected day) with solid coral race days, selected-day panel, race list with countdown, target time, verdict and edit (?wijzig=id), preparation assessment
+src/app/goal/page.tsx                   "Kalender" tab: add-race button on top (?nieuw=1), a continuously scrolling strip of months, three in view (?maand=YYYY-MM first month shown, ?dag= selected day) with solid coral race days, selected-day panel, race list with countdown, target time, verdict and edit (?wijzig=id), preparation assessment
 src/app/goal/actions.ts                Session-protected Server Actions for adding, editing and deleting saved races with validation and revalidation
 src/app/runs/actions.ts                 Authenticated Server Actions: manual Strava sync (syncRunsAction) and setRunKindAction (writes activities.kind_override: race, not_race, easy, long, interval or cleared)
 src/app/runs/[id]/page.tsx              Post-run coach: start/middle/finish/load story, body context card (morning before, load, morning after, Watch form), next step, adjustable chart and split tools Also shows the short verdict, 'Doe dit' and, for runs of 20-22.5 km, the half-marathon time at exactly 21.0975 km
 src/components/PrChart.tsx              Server-rendered SVG per PR distance (/stats): one column per year with runs, y-axis with times, faint dots = attempts, line = best of each year, dashed line = next round-time milestone (MILESTONES in run-stats.ts)
+src/components/MonthStrip.tsx           Client scroller around the calendar months: continuous horizontal scroll (trackpad, swipe, mouse drag, arrows)
 src/components/{AdviceCard,RaceCalendar,WeekStrip,TargetAdvice}.tsx
-                                        Advice card/glance, three-month calendar (server-rendered links) and the dashboard week strip
+                                        Advice card/glance, calendar months (server-rendered links) and the dashboard week strip
 src/components/AppLogo.tsx              Shared Pulse wordmark used throughout the UI
 src/components/CoachNav.tsx             Client component: shared navigation (desktop top bar from 900px, floating bottom tab bar below, backup utility link and logout) for the five tabs Vandaag, Lichaam, Runs, Kalender, Cijfers (/vorm belongs to Lichaam); falls back to the pathname when no `active` is passed (loading.tsx); re-tapping the active tab scrolls to top
 src/components/BackupManager.tsx        Client flow for encrypted download, backup inspection, pre-restore safety download and explicit restore confirmation
-src/components/PullToRefresh.tsx        Touch-only pull-to-refresh for the authenticated app (Strava sync at most every 2 min, then router.refresh); leaves charts, sliders, inputs and scrollable tables alone
+src/components/PullToRefresh.tsx        Pull-to-refresh for the authenticated app (touch, or a two-finger trackpad pull from the top on the Mac) (Strava sync at most every 2 min, then router.refresh); leaves charts, sliders, inputs and scrollable tables alone
 src/components/RunLessonCard.tsx        Post-run coaching card: meaning, what to keep, what to improve (the next run lives only on the dashboard)
 src/components/LiveCoachRefresh.tsx     Refreshes authenticated dynamic pages on focus and at most once a minute while visible
 src/app/login/LoginForm.tsx             Client login form
