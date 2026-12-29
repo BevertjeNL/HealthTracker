@@ -238,6 +238,8 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .p-jrow-metrics small { color: var(--p-muted); font-size: 12px; }
 .p-jrow-half { padding: 4px 8px; margin: -4px 0; border-radius: 10px; background: #efe9ff; }
 .p-jrow-half strong { color: #4a2fa6; }
+.p-jrow-half.real { background: #ffe29a; }
+.p-jrow-half.real strong, .p-jrow-half.real small { color: #5c3d00; }
 .p-jwrap { border-left: 5px solid #0d9a74; }
 .p-jwrap.long { border-left-color: #7457d8; }
 .p-jwrap.interval { border-left-color: #e09a1a; }
@@ -325,6 +327,8 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .p-hero dd { margin: 2px 0 0; font-size: 20px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .p-hero-half { margin-top: 16px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; border-radius: 18px; background: rgba(255, 255, 255, .15); }
 .p-hero-half div { display: grid; }
+.p-hero-half.real { background: #ffe29a; color: #3f2a00; }
+.p-hero-half.real em, .p-hero-half.real p { color: #5c3d00; }
 .p-hero-half span { font-size: 12px; font-weight: 700; }
 .p-hero-half strong { font-size: 34px; line-height: 1.15; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .p-hero-half em { font-size: 12px; font-style: normal; color: #ffe9a8; font-weight: 800; }
