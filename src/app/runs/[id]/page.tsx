@@ -14,7 +14,9 @@ import { db } from "@/db";
 import { activities, healthMetrics, trainingGoals } from "@/db/schema";
 import { daysBetween, goalDate, upcomingRaces } from "@/lib/goal-plan";
 import { buildPostRunCoach } from "@/lib/coach";
-import { fmtDate, fmtDuration, fmtKm, fmtPace } from "@/lib/format";
+import { KmBars } from "@/components/KmBars";
+import { RunHero } from "@/components/RunHero";
+import { buildHrZones, buildKmBars, buildRunBadges } from "@/lib/run-visual";
 import { estimateHalfMarathonTime } from "@/lib/half-time";
 import { analyzePacing, KIND_LABEL, KIND_SOURCE_LABEL, kindSource, lapsAreDistinct, parseKmSplits, parseLaps, raceStatus, RACE_STATUS_LABEL, runIntent, toAnalysisRun } from "@/lib/run-analysis";
 import { buildRunStory } from "@/lib/run-story";
@@ -53,6 +55,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
   const lapAnalysis = lapsAreDistinct(lapUnits, kmUnits) ? analyzePacing(lapUnits, coach.kind, { maxHrObserved: maxHr, unitName: "ronde", intent: runIntent(analysisRun) }) : null;
   const askInfo = coach.pacing?.needsConfirmation && coach.pacing.structure ? { summary: structureSummary(coach.pacing.structure), steadyKind: coach.kind === "long" ? ("long" as const) : ("easy" as const) } : null;
   const story = buildRunStory(analysisRun, coach.kind, kmAnalysis, kmUnits, lapUnits);
+  const bars = buildKmBars(kmUnits);
   // Start, midden en slot staan al in de les en in de analyse per kilometer; hier alleen wat daar niet staat.
   const extraPoints = story.points.filter((point) => !["Start", "Midden", "Slot"].includes(point.phase));
   const raw = analysisRun.raw;
@@ -65,14 +68,9 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
   const stravaId = /^\d+$/.test(run.stravaId) ? run.stravaId : null;
 
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="runs" />
-    <header className="p-head p-head-run"><div><Link href="/runs" className="p-headlink">← Alle runs</Link><div className="p-runhead">{status === "none" ? <span className="c-kind">{KIND_LABEL[coach.kind]}</span> : <span className={status === "confirmed" ? "p-racebadge" : "p-racebadge maybe"}>{RACE_STATUS_LABEL[status]}</span>}<span>{fmtDate(run.startDate)}</span></div><h1>{run.name || "Hardlooptraining"}</h1></div></header>
-    <section className="p-tiles p-tiles-4" aria-label="Kerncijfers">
-      <article className="p-tile"><span className="p-metric-label">Afstand</span><div className="p-metric-value"><strong>{fmtKm(run.distanceM).replace(" km", "")}</strong><small>km</small></div></article>
-      <article className="p-tile"><span className="p-metric-label">Beweegtijd</span><div className="p-metric-value"><strong>{fmtDuration(run.movingTimeS)}</strong></div></article>
-      <article className="p-tile"><span className="p-metric-label">Tempo</span><div className="p-metric-value"><strong>{fmtPace(run.avgPaceMinPerKm).replace(" /km", "")}</strong><small>/km</small></div></article>
-      <article className="p-tile"><span className="p-metric-label">Gem. hartslag</span><div className="p-metric-value"><strong>{run.avgHeartRate ? Math.round(run.avgHeartRate) : "—"}</strong><small>bpm</small></div>{runLoad && <p className="p-metric-meta">Belasting <b>{runLoad.load}</b></p>}</article>
-    </section>
-    {half && <section className="p-halfcard" aria-label="Halve marathon op exact 21,0975 km"><div><span className="p-metric-label">Halve marathon, exact 21,0975 km</span><div className="p-metric-value"><strong>{fmtDuration(half.timeS)}</strong><small>{half.method === "splits" ? "uit je kilometertijden" : "geschat"}</small></div></div><p>{half.note} Op beweegtijd, dus een officiële tijd kan afwijken.</p></section>}
+    <p className="p-back"><Link href="/runs" className="p-headlink">← Alle runs</Link></p>
+    <RunHero kind={coach.kind} label={status === "none" ? KIND_LABEL[coach.kind] : RACE_STATUS_LABEL[status]} name={run.name || "Hardlooptraining"} date={run.startDate} distanceM={run.distanceM ?? 0} movingTimeS={run.movingTimeS ?? 0} paceMinPerKm={run.avgPaceMinPerKm} hr={run.avgHeartRate} load={runLoad?.load ?? null} half={half} badges={buildRunBadges(run, allRuns, bars)} />
+    <KmBars bars={bars} zones={buildHrZones(kmUnits, maxHr)} />
     {raw._coach_detail_loaded !== true && !Array.isArray(raw.splits_metric) && <RunDetailLoader activityId={run.id} />}
     <section className="c-detail-lesson">{askInfo && <RunTypeChoice runId={run.id} kind={coach.kind} sourceLabel="" override={run.kindOverride} ask={askInfo} askOnly />}<RunLessonCard lesson={coach.lesson} /></section>
     <section className="p-section" aria-label="Lichaam rond deze run"><RunBodyCard context={bodyContext} loadBasis={runLoad?.loadBasis} /></section>

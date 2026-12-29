@@ -12,7 +12,7 @@ import { buildAdviceSet } from "@/lib/advice";
 import { amsterdamDay } from "@/lib/training-health";
 import { fmtDate, fmtDuration, fmtKm, fmtNum, fmtPace } from "@/lib/format";
 import { buildHalfMarathonPlan } from "@/lib/half-marathon";
-import { estimateHalfMarathonTime, HALF_TIME_MAX_M, HALF_TIME_MIN_M } from "@/lib/half-time";
+import { estimateHalfMarathonTime, HALF_MARATHON_M } from "@/lib/half-time";
 import { buildRunDigest, KIND_LABEL, raceStatus, toAnalysisRun, type RunKind } from "@/lib/run-analysis";
 import { buildRunBodyContext, buildTrainingHealth } from "@/lib/training-health";
 import { requirePageSession } from "@/lib/page-auth";
@@ -47,8 +47,8 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
   const recent = rows.filter((run) => run.startDate.getTime() >= now.getTime() - 28 * 86_400_000);
   const km28 = recent.reduce((sum, run) => sum + (run.distanceM ?? 0) / 1000, 0);
   const hasDetail = (run: (typeof rows)[number]) => { const raw = run.raw as Record<string, unknown> | null; return raw?._coach_detail_loaded === true || Array.isArray(raw?.splits_metric); };
-  // Runs rond de halve marathon eerst: alleen met kilometertijden is de eindtijd op 21,0975 km exact.
-  const nearHalf = (run: (typeof rows)[number]) => (run.distanceM ?? 0) >= HALF_TIME_MIN_M && (run.distanceM ?? 0) <= HALF_TIME_MAX_M;
+  // Runs van minstens een halve marathon eerst: alleen met kilometertijden is de eindtijd op 21,0975 km exact.
+  const nearHalf = (run: (typeof rows)[number]) => (run.distanceM ?? 0) >= HALF_MARATHON_M;
   const withoutDetails = rows.filter((run) => !hasDetail(run)).sort((a, b) => Number(nearHalf(b)) - Number(nearHalf(a))).map((run) => ({ id: run.id, name: run.name || "Hardlooptraining" }));
   const halfWithoutDetails = rows.filter((run) => nearHalf(run) && !hasDetail(run)).length;
   const probableCount = rows.filter((run) => statusById.get(run.id) === "probable").length;
@@ -71,13 +71,13 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
           const status = statusById.get(run.id) ?? "none";
           const half = halfById.get(run.id);
           const context = load ? buildRunBodyContext(load, load.day, health, body.loads) : null;
-          return <div className="p-jwrap" key={run.id}>
+          return <div className={`p-jwrap ${status === "confirmed" ? "race" : item?.kind ?? "easy"}`} key={run.id}>
             <Link href={`/runs/${run.id}`} className="p-jrow">
               <div className="p-jrow-main">
                 <div className="p-jrow-top"><span className="p-jrow-date">{fmtDate(run.startDate)}</span>{status === "confirmed" ? <span className="p-racebadge">Wedstrijd</span> : status === "probable" ? <span className="p-racebadge maybe">Mogelijk wedstrijd</span> : <span className="c-kind">{item ? KIND_LABEL[item.kind] : "Run"}</span>}{context?.readiness.tone === "warning" && <span className="p-badge p-badge-worse">{context.readiness.label}</span>}{item && item.verdict !== KIND_LABEL[item.kind] && <span className={`p-jrow-tag ${item.tone}`}>{item.verdict}</span>}</div>
                 <strong>{run.name || "Hardlooptraining"}</strong>
               </div>
-              <div className="p-jrow-metrics"><span><strong>{fmtKm(run.distanceM)}</strong><small>afstand</small></span><span><strong>{fmtDuration(run.movingTimeS)}</strong><small>tijd</small></span><span><strong>{fmtPace(run.avgPaceMinPerKm)}</strong><small>tempo</small></span><span><strong>{run.avgHeartRate ? Math.round(run.avgHeartRate) : "—"}</strong><small>hartslag</small></span><span><strong>{load ? load.load : "—"}</strong><small>belasting</small></span>{half ? <span className="p-jrow-half" title={half.note}><strong>{fmtDuration(half.timeS)}</strong><small>halve · {half.method === "splits" ? "uit splits" : "geschat"}</small></span> : <span className="p-jrow-empty" aria-hidden="true"><strong>–</strong><small>halve</small></span>}</div>
+              <div className="p-jrow-metrics"><span><strong>{fmtKm(run.distanceM)}</strong><small>afstand</small></span><span><strong>{fmtDuration(run.movingTimeS)}</strong><small>tijd</small></span><span><strong>{fmtPace(run.avgPaceMinPerKm)}</strong><small>tempo</small></span><span><strong>{run.avgHeartRate ? Math.round(run.avgHeartRate) : "—"}</strong><small>hartslag</small></span><span><strong>{load ? load.load : "—"}</strong><small>belasting</small></span>{half ? <span className="p-jrow-half" title={half.note}><strong>{fmtDuration(half.timeS)}</strong><small>halve · {half.method === "splits" ? "uit splits" : half.rough ? "grof" : "geschat"}</small></span> : <span className="p-jrow-empty" aria-hidden="true"><strong>–</strong><small>halve</small></span>}</div>
             </Link>
             {status === "probable" && <div className="p-jrow-confirm"><span>Was dit een wedstrijd?</span><RaceMarker runId={run.id} isRace override={run.kindOverride} variant="suggestion" /></div>}
           </div>;
