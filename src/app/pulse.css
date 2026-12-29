@@ -240,12 +240,13 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .p-jrow-half strong { color: #4a2fa6; }
 .p-jrow-half.real { background: #ffe29a; }
 .p-jrow-half.real strong, .p-jrow-half.real small { color: #5c3d00; }
-.p-jwrap { border-left: 5px solid #0d9a74; }
+.p-jwrap { border-left: 5px solid #3979d4; }
 .p-jwrap.long { border-left-color: #7457d8; }
 .p-jwrap.interval { border-left-color: #e09a1a; }
-.p-jwrap.race { border-left-color: #ee5a36; }
+.p-jwrap.race { border-left-color: #16a34a; }
+.p-jwrap.maybe { border-left-color: #ee5a36; }
 .p-jrow-empty { visibility: hidden; }
-.p-racebadge { padding: 3px 9px; border-radius: 999px; background: #fbe3d3; color: #8f3a17; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.p-racebadge { padding: 3px 9px; border-radius: 999px; background: #d5f2e0; color: #0d5c34; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .p-racebadge.maybe { background: transparent; border: 1px dashed #c9a58f; color: #8f5a3f; font-weight: 750; }
 .p-jrow-tag { font-size: 12px; font-weight: 800; letter-spacing: .01em; }
 .p-jrow-tag.good { color: #14643e; }
@@ -313,10 +314,11 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 
 /* ---------- run page: colored head and kilometer bars ---------- */
 .p-back { margin: 18px 0 12px; }
-.p-hero { padding: 24px 26px; border-radius: 26px; color: #ffffff; background: linear-gradient(135deg, #07483a, #0b7358 55%, #12906c); box-shadow: 0 14px 34px rgba(16, 45, 35, .22); }
+.p-hero { padding: 24px 26px; border-radius: 26px; color: #ffffff; background: linear-gradient(135deg, #123a6b, #1d5aa6 55%, #2f74c4); box-shadow: 0 14px 34px rgba(16, 45, 35, .22); }
 .p-hero.long { background: linear-gradient(135deg, #2e1a73, #5236b8 55%, #7457d8); }
 .p-hero.interval { background: linear-gradient(135deg, #6d3405, #9c540a 55%, #bd6c0c); }
-.p-hero.race { background: linear-gradient(135deg, #7a1f3d, #b8362f 55%, #cf5524); }
+.p-hero.race { background: linear-gradient(135deg, #0b4a26, #117a3c 55%, #1c9a4c); }
+.p-hero.maybe { background: linear-gradient(135deg, #7a1f3d, #b8362f 55%, #cf5524); }
 .p-hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: #ffffff; }
 .p-hero-kind { padding: 4px 11px; border-radius: 999px; background: rgba(255, 255, 255, .2); font-weight: 800; }
 .p-hero h1 { margin: 12px 0 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.15; letter-spacing: -.03em; color: #ffffff; overflow-wrap: anywhere; }

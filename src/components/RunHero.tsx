@@ -3,10 +3,10 @@ import type { HalfTime } from "@/lib/half-time";
 import type { RunKind } from "@/lib/run-analysis";
 import type { Badge } from "@/lib/run-visual";
 
-type Props = { kind: RunKind; label: string; name: string; date: Date; distanceM: number; movingTimeS: number; paceMinPerKm: number | null; hr: number | null; load: number | null; half: HalfTime | null; badges: Badge[] };
+type Props = { theme: RunKind | "maybe"; label: string; name: string; date: Date; distanceM: number; movingTimeS: number; paceMinPerKm: number | null; hr: number | null; load: number | null; half: HalfTime | null; badges: Badge[] };
 
-export function RunHero({ kind, label, name, date, distanceM, movingTimeS, paceMinPerKm, hr, load, half, badges }: Props) {
-  return <section className={`p-hero ${kind}`} aria-label="Kerncijfers">
+export function RunHero({ theme, label, name, date, distanceM, movingTimeS, paceMinPerKm, hr, load, half, badges }: Props) {
+  return <section className={`p-hero ${theme}`} aria-label="Kerncijfers">
     <div className="p-hero-top"><span className="p-hero-kind">{label}</span><span>{fmtDate(date)}</span></div>
     <h1>{name}</h1>
     <p className="p-hero-distance"><strong>{(distanceM / 1000).toFixed(2).replace(".", ",")}</strong> km</p>
