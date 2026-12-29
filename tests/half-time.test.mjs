@@ -57,9 +57,21 @@ test("exactly the half marathon distance returns the moving time", () => {
   assert.equal(result.timeS, 6600);
 });
 
-test("runs far from the half marathon distance or without a time get no estimate", () => {
-  assert.equal(estimateHalfMarathonTime({ distanceM: 10_000, movingTimeS: 3000, raw: {} }), null);
-  assert.equal(estimateHalfMarathonTime({ distanceM: 19_900, movingTimeS: 6000, raw: {} }), null);
-  assert.equal(estimateHalfMarathonTime({ distanceM: 22_600, movingTimeS: 7000, raw: {} }), null);
+test("every run of at least 1 km gets a time, far-off distances marked as rough", () => {
+  const short = estimateHalfMarathonTime({ distanceM: 5_000, movingTimeS: 1500, raw: {} });
+  assert.equal(short.method, "geschat");
+  assert.equal(short.rough, true);
+  assert.equal(short.timeS, Math.round(1500 * (HALF_MARATHON_M / 5_000) ** 1.06));
+  assert.match(short.note, /Grove schatting/);
+  assert.equal(estimateHalfMarathonTime({ distanceM: 18_000, movingTimeS: 5400, raw: {} }).rough, false);
+  const long = estimateHalfMarathonTime({ distanceM: 32_000, movingTimeS: 9600, raw: {} });
+  assert.equal(long.rough, true);
+  const longSplits = estimateHalfMarathonTime({ distanceM: 32_000, movingTimeS: 9600, raw: { splits_metric: splitsFor(32_000) } });
+  assert.equal(longSplits.method, "splits");
+  assert.equal(longSplits.rough, false);
+});
+
+test("runs under 1 km or without a time get no estimate", () => {
+  assert.equal(estimateHalfMarathonTime({ distanceM: 900, movingTimeS: 300, raw: {} }), null);
   assert.equal(estimateHalfMarathonTime({ distanceM: 21_000, movingTimeS: 0, raw: {} }), null);
 });

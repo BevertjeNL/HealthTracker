@@ -334,20 +334,39 @@
 .p-journal { background: #1b201d; }
 .p-jwrap { border-bottom: 1px solid #2b3630; }
 .p-jrow:hover { background: #1d2320; }
+.p-jrow-half { background: #1e2320; }
+.p-jrow-half strong { color: #a696da; }
+.p-jwrap { border-left: 5px solid #9fefda; }
+.p-jwrap.long { border-left-color: #907bd6; }
+.p-jwrap.interval { border-left-color: #e5bf7a; }
+.p-jwrap.race { border-left-color: #e7856d; }
 .p-racebadge { background: #362214; color: #eabaa6; }
 .p-racebadge.maybe { border: 1px dashed #c7aa98; color: #d1b3a4; }
 .p-jrow-tag.good { color: #c4efda; }
 .p-jrow-tag.watch { color: #dd9692; }
 .p-jrow-tag.info { color: #efd4ab; }
 .p-jrow-confirm { color: #b5c2bb; }
-.p-halfcard { background: #1b201d; }
-.p-halfcard p { color: #b5c2bb; }
 .p-chips .p-chip-count { background: #362214; color: #eabaa6; }
 .p-more a { color: #dca596; }
 .p-coverage td { border-top: 1px solid #2b3630; color: #cbd7cf; }
 .p-coverage tr.stale td { color: #ddc39e; }
 @media (max-width: 700px) { .p-tabbar { border-top: 1px solid #333b37; background: rgba(28, 34, 31, 0.94); } }
 @media (max-width: 700px) { .p-tabbar a[aria-current="page"] { background: #222926; } }
+.p-hero { background: linear-gradient(135deg, #095a49, #0c7e61 55%, #139670); }
+.p-hero.long { background: linear-gradient(135deg, #311c7b, #5236b8 55%, #7457d8); }
+.p-hero.interval { background: linear-gradient(135deg, #7b3b06, #a2570a 55%, #bd6c0c); }
+.p-hero.race { background: linear-gradient(135deg, #812140, #b8362f 55%, #cf5524); }
+.p-hero-kind { background: rgba(255, 255, 255, 0.2); }
+.p-hero dl { border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.p-hero dt { color: rgba(255, 255, 255, 0.85); }
+.p-hero-half { background: rgba(255, 255, 255, 0.15); }
+.p-hero-half p { color: rgba(255, 255, 255, 0.92); }
+.p-hero-badges li { background: rgba(255, 255, 255, 0.22); }
+.p-kmcard { background: #1b201d; }
+.p-kmcard-head li.fast::before { background: #12a87e; }
+.p-kmbars li.fast i { background: linear-gradient(180deg, #2cc89a, #0e926e); }
+.p-zonebar .z1, .p-zones li.z1::before { background: #839fb9; }
+.p-zonebar .z3, .p-zones li.z3::before { background: #12a87e; }
 .p-badge-mild { background: #362d15; color: #f2d7aa; }
 .p-help { background: #1b201d; }
 .p-help dl { color: #c0cfc5; }
