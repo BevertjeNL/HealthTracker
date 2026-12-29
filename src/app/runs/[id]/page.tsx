@@ -69,7 +69,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
 
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="runs" />
     <p className="p-back"><Link href="/runs" className="p-headlink">← Alle runs</Link></p>
-    <RunHero kind={coach.kind} label={status === "none" ? KIND_LABEL[coach.kind] : RACE_STATUS_LABEL[status]} name={run.name || "Hardlooptraining"} date={run.startDate} distanceM={run.distanceM ?? 0} movingTimeS={run.movingTimeS ?? 0} paceMinPerKm={run.avgPaceMinPerKm} hr={run.avgHeartRate} load={runLoad?.load ?? null} half={half} badges={buildRunBadges(run, allRuns, bars)} />
+    <RunHero theme={status === "confirmed" ? "race" : status === "probable" ? "maybe" : coach.kind} label={status === "none" ? KIND_LABEL[coach.kind] : RACE_STATUS_LABEL[status]} name={run.name || "Hardlooptraining"} date={run.startDate} distanceM={run.distanceM ?? 0} movingTimeS={run.movingTimeS ?? 0} paceMinPerKm={run.avgPaceMinPerKm} hr={run.avgHeartRate} load={runLoad?.load ?? null} half={half} badges={buildRunBadges(run, allRuns, bars)} />
     <KmBars bars={bars} zones={buildHrZones(kmUnits, maxHr)} />
     {raw._coach_detail_loaded !== true && !Array.isArray(raw.splits_metric) && <RunDetailLoader activityId={run.id} />}
     <section className="c-detail-lesson">{askInfo && <RunTypeChoice runId={run.id} kind={coach.kind} sourceLabel="" override={run.kindOverride} ask={askInfo} askOnly />}<RunLessonCard lesson={coach.lesson} /></section>

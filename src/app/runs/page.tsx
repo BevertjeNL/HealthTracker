@@ -71,7 +71,7 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
           const status = statusById.get(run.id) ?? "none";
           const half = halfById.get(run.id);
           const context = load ? buildRunBodyContext(load, load.day, health, body.loads) : null;
-          return <div className={`p-jwrap ${status === "confirmed" ? "race" : item?.kind ?? "easy"}`} key={run.id}>
+          return <div className={`p-jwrap ${status === "confirmed" ? "race" : status === "probable" ? "maybe" : item?.kind ?? "easy"}`} key={run.id}>
             <Link href={`/runs/${run.id}`} className="p-jrow">
               <div className="p-jrow-main">
                 <div className="p-jrow-top"><span className="p-jrow-date">{fmtDate(run.startDate)}</span>{status === "confirmed" ? <span className="p-racebadge">Wedstrijd</span> : status === "probable" ? <span className="p-racebadge maybe">Mogelijk wedstrijd</span> : <span className="c-kind">{item ? KIND_LABEL[item.kind] : "Run"}</span>}{context?.readiness.tone === "warning" && <span className="p-badge p-badge-worse">{context.readiness.label}</span>}{item && item.verdict !== KIND_LABEL[item.kind] && <span className={`p-jrow-tag ${item.tone}`}>{item.verdict}</span>}</div>
