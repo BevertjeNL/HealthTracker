@@ -16,8 +16,8 @@ export function RunHero({ kind, label, name, date, distanceM, movingTimeS, paceM
       <div><dt>Hartslag</dt><dd>{hr ? `${Math.round(hr)} bpm` : "—"}</dd></div>
       <div><dt>Belasting</dt><dd>{load ?? "—"}</dd></div>
     </dl>
-    {half && <div className="p-hero-half">
-      <div><span>Halve marathon, 21,0975 km</span><strong>{fmtDuration(half.timeS)}</strong><em>{half.method === "splits" ? "uit je kilometertijden" : half.rough ? "grove schatting" : "geschat"}</em></div>
+    {half && <div className={`p-hero-half${half.method === "splits" ? " real" : ""}`}>
+      <div><span>Halve marathon, 21,0975 km</span><strong>{fmtDuration(half.timeS)}</strong><em>{half.method === "splits" ? "✓ echte tijd, uit je kilometertijden" : "geschat"}</em></div>
       <p>{half.note} Op beweegtijd.</p>
     </div>}
     {badges.length > 0 && <ul className="p-hero-badges">{badges.map((badge) => <li key={badge.text}><span aria-hidden="true">{badge.icon}</span>{badge.text}</li>)}</ul>}

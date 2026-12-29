@@ -336,6 +336,8 @@
 .p-jrow:hover { background: #1d2320; }
 .p-jrow-half { background: #1e2320; }
 .p-jrow-half strong { color: #a696da; }
+.p-jrow-half.real { background: #433719; }
+.p-jrow-half.real strong, .p-jrow-half.real small { color: #fbecce; }
 .p-jwrap { border-left: 5px solid #9fefda; }
 .p-jwrap.long { border-left-color: #907bd6; }
 .p-jwrap.interval { border-left-color: #e5bf7a; }
@@ -360,6 +362,8 @@
 .p-hero dl { border-top: 1px solid rgba(255, 255, 255, 0.14); }
 .p-hero dt { color: rgba(255, 255, 255, 0.85); }
 .p-hero-half { background: rgba(255, 255, 255, 0.15); }
+.p-hero-half.real { background: #433719; color: #fcf2dd; }
+.p-hero-half.real em, .p-hero-half.real p { color: #fbecce; }
 .p-hero-half p { color: rgba(255, 255, 255, 0.92); }
 .p-hero-badges li { background: rgba(255, 255, 255, 0.22); }
 .p-kmcard { background: #1b201d; }
