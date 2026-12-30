@@ -87,7 +87,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
     {raw._coach_detail_loaded !== true && !Array.isArray(raw.splits_metric) && <RunDetailLoader activityId={run.id} />}
     <section className="c-detail-lesson">{askInfo && <RunTypeChoice runId={run.id} kind={coach.kind} sourceLabel="" override={run.kindOverride} ask={askInfo} askOnly />}</section>
     <details className="p-fold">
-      <summary><span>Per kilometer en meer details</span><small>voor als je dieper wilt</small></summary>
+      <summary><span>Per kilometer en meer details</span></summary>
     <section className="c-detail-lesson"><RunLessonCard lesson={coach.lesson} /></section>
     <section className="p-section" aria-label="Lichaam rond deze run"><RunBodyCard context={bodyContext} loadBasis={runLoad?.loadBasis} /></section>
     {(extraPoints.length > 0 || story.available.length > 0) && <section className="c-run-story" aria-label="Wat Strava verder laat zien"><div className="c-section-heading"><div><span className="c-overline">INSPANNING</span><h2>Wat Strava verder laat zien.</h2></div></div>{extraPoints.length > 0 && <div className="c-story-grid">{extraPoints.map((point) => <article className={`c-story-point ${point.tone}`} key={point.phase}><span className={`c-mini-judgment ${point.tone}`}>{point.phase.toUpperCase()}</span><h3>{point.title}</h3><p>{point.detail}</p></article>)}</div>}<p className="c-data-coverage"><strong>Beschikbaar:</strong> {story.available.join(" · ")}.</p></section>}

@@ -58,7 +58,7 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
   const href = (type: string, all = false) => `/runs${type !== "all" || all ? "?" : ""}${[type !== "all" ? `type=${type}` : "", all ? "alle=1" : ""].filter(Boolean).join("&")}`;
 
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="runs" />
-    <header className="p-head"><div><span className="p-overline">JE TRAININGSDAGBOEK</span><h1>Runs</h1><p>{fmtNum(km28, 0)} km in {recent.length} runs de laatste 28 dagen · fase: {plan.phase}.</p></div><SyncButton /></header>
+    <header className="p-head"><div><span className="p-overline">JE TRAININGSDAGBOEK</span><h1>Runs</h1><p>28 dagen: {fmtNum(km28, 0)} km · {recent.length} runs · {plan.phase}</p></div><SyncButton /></header>
     {!rows.length ? <section className="c-empty"><h2>Nog geen runs gevonden.</h2><p>Verbind Strava om je trainingen te analyseren.</p><a href="/api/strava/auth" className="c-button">Verbind Strava ↗</a></section> : <>
       <section className="p-section" id="analyse" aria-label="Analyse van je runs"><AdviceCard card={advice.runs} /></section>
       <SplitsBackfill runs={withoutDetails} halfCount={halfWithoutDetails} />

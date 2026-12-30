@@ -184,7 +184,7 @@ When you add a file that a future agent would need to know about to orient itsel
 
 ## One place per fact
 
-Tell the user something once. The dashboard owns the next run, the alert and the body tiles; /vorm and /lichaam own the detail behind those tiles and must not repeat each other's metrics (weight, VO2max, sleep each have one home); the run page owns the lesson and the per-kilometre analysis; /runs is a plain list. Before adding a block, check that no other page or card already says it. Copy is short and direct: no filler subtitles, no lecturing, no restating a number that is already on screen.
+Tell the user something once. The dashboard owns the next run, the alert and the body tiles; /vorm and /lichaam own the detail behind those tiles and must not repeat each other's metrics (weight, VO2max, sleep each have one home); the run page owns the lesson and the per-kilometre analysis; /runs is a plain list. Before adding a block, check that no other page or card already says it. Copy is short and direct: no filler subtitles, no lecturing, no restating a number that is already on screen. Owner's rule: show figures as label/value tiles (`p-facts`), not as sentences; add text only when it tells the user to do something; hide blocks that have no data. Playful statistics on /stats ("Gek maar waar") are wanted and are openly approximate (≈).
 
 ## UI conventions: iPhone, iPad and dark mode
 

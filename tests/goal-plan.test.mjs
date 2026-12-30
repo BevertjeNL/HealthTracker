@@ -64,7 +64,7 @@ test("a completed half marathon earns controlled weekly tempo work even with low
   assert.equal(plan.today.label, "Vandaag herstel");
   assert.equal(days.find((day) => day.date === "2026-10-07").title, "Soepel tempo na je wedstrijd");
   assert.match(days.find((day) => day.tone === "long").detail, /13,5 km/);
-  assert.match(days.find((day) => day.title === "Rustige duurloop (mag vervallen)").detail, /Sla over/);
+  assert.match(days.find((day) => day.title === "Rustige duurloop (mag vervallen)").detail, /6 × 20 seconden/);
 });
 
 test("a newly imported distance run changes the generated plan", () => {

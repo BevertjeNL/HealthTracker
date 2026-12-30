@@ -7,10 +7,9 @@ export function RunVerdictPanel({ verdicts, next }: { verdicts: RunVerdicts; nex
       <span className="p-verdict-label">{item.label}</span>
       <strong>{item.value}</strong>
       <em>{STATUS_LABEL[item.status]}</em>
-      <p>{item.conclusion}</p>
+      <p>{item.note}</p>
     </li>)}</ul>
     {(verdicts.advice.length > 0 || next) && <div className="p-verdict-advice">
-      <h3>Wat je nu doet</h3>
       <ul>{verdicts.advice.map((item) => <li key={item}>{item}</li>)}{next && <li>{next}</li>}</ul>
     </div>}
   </section>;

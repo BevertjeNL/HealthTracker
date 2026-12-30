@@ -58,7 +58,7 @@ export default async function BodyPage() {
 
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="body" />
     <header className="p-head">
-      <div><span className="p-overline">APPLE HEALTH</span><h1>Je lichaam</h1><p>Hoe je herstelt en waar je gewicht heen gaat, met wat je ermee doet.</p></div>
+      <div><span className="p-overline">APPLE HEALTH</span><h1>Je lichaam</h1></div>
       <div className="p-head-note">{latest ? <>Laatste data <b>{fmtDay(latest, true)}</b>{ageDays != null && ageDays >= 2 ? ` · ${ageDays} dagen oud` : ""}</> : "Geen Health-data ontvangen"}</div>
     </header>
 

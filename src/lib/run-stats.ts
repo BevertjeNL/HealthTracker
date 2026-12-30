@@ -5,6 +5,7 @@ export type StatRun = {
   movingTimeS: number | null;
   elevationGainM: number | null;
   avgPaceMinPerKm: number | null;
+  avgHeartRate?: number | null;
   name?: string | null;
   id?: number;
   raw?: unknown;
@@ -115,7 +116,7 @@ export function buildPersonalRecords(runs: StatRun[], now = new Date()) {
 }
 export type PersonalRecord = ReturnType<typeof buildPersonalRecords>[number];
 
-type Item = { day: string; dn: number; km: number; timeS: number; elev: number; pace: number | null; hour: number; name: string | null };
+type Item = { day: string; dn: number; km: number; timeS: number; elev: number; pace: number | null; hr: number | null; hour: number; name: string | null };
 type Window = { km: number; runs: number; days: number };
 
 const windowOf = (items: Item[], from: number, to: number): Window => {
@@ -171,12 +172,29 @@ function groupMax(items: Item[], keyOf: (item: Item) => string | number) {
   return best;
 }
 
+// Rough, openly approximate equivalents: about 70 kcal per km and 165 steps per minute.
+const KCAL_PER_KM = 70;
+const STEPS_PER_MIN = 165;
+
+function funFacts(items: Item[], totalKm: number, totalTimeS: number, totalElev: number) {
+  const kcal = totalKm * KCAL_PER_KM;
+  const hours = items.map((item) => item.hour);
+  return {
+    marathons: totalKm / 42.195, everests: totalElev / 8849, daysOnTheMove: totalTimeS / 86_400, earthPct: (totalKm / 40075) * 100,
+    bananas: kcal / 105, stroopwafels: kcal / 140, steps: (totalTimeS / 60) * STEPS_PER_MIN, songs: totalTimeS / 210,
+    heartbeats: items.reduce((sum, item) => sum + (item.hr ?? 0) * (item.timeS / 60), 0),
+    trackLaps: totalKm / 0.4, afsluitdijk: totalKm / 32, domtoren: totalElev / 112,
+    slothDays: totalKm / 0.25 / 24, boltHours: totalKm / 37.58,
+    earliestHour: Math.min(...hours), latestHour: Math.max(...hours),
+  };
+}
+
 export function buildRunStats(runs: StatRun[], now = new Date()) {
   const items: Item[] = runs
     .filter((run) => (run.distanceM ?? 0) > 0 && run.startDate.getTime() <= now.getTime())
     .map((run) => {
       const day = localDay(run.startDate);
-      return { day, dn: dayNumber(day), km: (run.distanceM ?? 0) / 1000, timeS: run.movingTimeS ?? 0, elev: run.elevationGainM ?? 0, pace: run.avgPaceMinPerKm ?? null, hour: localHour(run.startDate), name: run.name ?? null };
+      return { day, dn: dayNumber(day), km: (run.distanceM ?? 0) / 1000, timeS: run.movingTimeS ?? 0, elev: run.elevationGainM ?? 0, pace: run.avgPaceMinPerKm ?? null, hr: run.avgHeartRate ?? null, hour: localHour(run.startDate), name: run.name ?? null };
     })
     .sort((a, b) => a.dn - b.dn);
   if (!items.length) return null;
@@ -327,7 +345,7 @@ export function buildRunStats(runs: StatRun[], now = new Date()) {
       bestMonth: bestMonth && { month: String(bestMonth.key), km: bestMonth.km },
     },
     personalRecords: buildPersonalRecords(runs, now), buckets, journey,
-    fun: { marathons: totalKm / 42.195, everests: totalElev / 8849, daysOnTheMove: totalTimeS / 86_400, earthPct: (totalKm / 40075) * 100 },
+    fun: funFacts(items, totalKm, totalTimeS, totalElev),
     persona,
   };
 }

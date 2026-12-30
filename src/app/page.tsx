@@ -47,6 +47,7 @@ export default async function Home() {
 
   const latestAnalysis = last ? toAnalysisRun(last) : null;
   const advice = buildAdviceSet(body, health.filter((row) => row.weightKg != null).map((row) => ({ date: row.date, value: row.weightKg })), last ? amsterdamDay(last.startDate) : null);
+  const glances = [{ card: advice.recovery, href: "/lichaam#herstel" }, { card: advice.weight, href: "/lichaam#gewicht" }, { card: advice.runs, href: "/runs#analyse" }].filter((item) => !item.card.empty);
   const week = currentWeek(buildCalendarMonth(body.today.slice(0, 7), body.today, { planDays, races: races, runs: toCalendarRuns(runs) }), body.today);
 
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="today" />
@@ -75,14 +76,9 @@ export default async function Home() {
         <WeekStrip week={week} highlight={nextRun.date} />
       </section>}
 
-      <section className="p-section" aria-labelledby="glance-heading">
-        <div className="p-section-head"><div><span className="p-overline">HOE STA JE ERVOOR</span><h2 id="glance-heading">Herstel, gewicht en je runs</h2></div></div>
-        <div className="p-glances">
-          <AdviceGlance card={advice.recovery} href="/lichaam#herstel" />
-          <AdviceGlance card={advice.weight} href="/lichaam#gewicht" />
-          <AdviceGlance card={advice.runs} href="/runs#analyse" />
-        </div>
-      </section>
+      {glances.length > 0 && <section className="p-section" aria-label="Hoe sta je ervoor">
+        <div className="p-glances">{glances.map(({ card, href }) => <AdviceGlance key={card.title} card={card} href={href} />)}</div>
+      </section>}
 
       {goalPlan && goal && <section className="p-goalbar" aria-label="Eerstvolgende wedstrijd">
         <div><span className="p-overline">EERSTVOLGENDE WEDSTRIJD</span><h2><b className="p-goal-count">{goalPlan.daysUntilRace}</b> {goalPlan.daysUntilRace === 1 ? "dag" : "dagen"} tot {goal.name ?? goalPlan.distanceLabel.toLowerCase()}</h2><p>{dateText(goal.raceDate)} · doeltijd {clockText(raceTimeS(goal))}</p></div>
