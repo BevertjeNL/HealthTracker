@@ -433,6 +433,8 @@
 .k-week li.quality { border-left-color: #da7c89; }
 .k-week li.long { border-left-color: #907bd6; }
 .k-week li.race { border-left-color: #99e9b7; }
+.p-goalfb { border-left: 6px solid #99e9b7; background: #1b201d; }
+.p-goalfb.warning { border-left-color: #efbe79; }
 @media (max-width: 899px) { .p-nav { border-bottom: 1px solid rgba(224, 242, 235, 0.08); background: rgba(30, 36, 33, 0.8); } }
 @media (max-width: 899px) { .p-tabbar { border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(27, 32, 29, 0.74); } }
 @media (max-width: 899px) { .p-tabbar a[aria-current="page"] { background: rgba(255, 255, 255, 0.09); } }

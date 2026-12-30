@@ -627,3 +627,10 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .k-week li strong { color: var(--p-ink); font-size: 16px; }
 .k-week li p { margin: 6px 0 0; color: var(--p-text); font-size: 14.5px; line-height: 1.55; }
 @media (max-width: 700px) { .k-paces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.k-later { margin-top: 18px; }
+.k-later summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--p-ink); font-weight: 700; }
+.p-goalfb { margin-bottom: 14px; padding: 20px; border: 1px solid var(--p-line); border-left: 6px solid #16a34a; border-radius: 18px; background: #ffffff; }
+.p-goalfb.warning { border-left-color: #d98309; }
+.p-goalfb h3 { margin: 4px 0 10px; color: var(--p-ink); font-size: 21px; }
+.p-goalfb ul { margin: 0; padding-left: 18px; color: var(--p-text); font-size: 15px; line-height: 1.55; }
+.p-goalfb p { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--p-line); color: var(--p-ink); font-size: 14.5px; line-height: 1.55; }

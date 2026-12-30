@@ -13,7 +13,10 @@ import { SplitAnalyzer, type RunSplit } from "@/components/SplitAnalyzer";
 import { db } from "@/db";
 import { activities, healthMetrics, trainingGoals } from "@/db/schema";
 import { daysBetween, goalDate, upcomingRaces } from "@/lib/goal-plan";
+import { GoalFeedbackCard } from "@/components/GoalFeedbackCard";
+import { buildActivePlan } from "@/lib/active-plan";
 import { buildPostRunCoach } from "@/lib/coach";
+import { buildGoalFeedback } from "@/lib/goal-feedback";
 import { KmBars } from "@/components/KmBars";
 import { RunHero } from "@/components/RunHero";
 import { buildHrZones, buildKmBars, buildRunBadges } from "@/lib/run-visual";
@@ -42,6 +45,8 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
   const nextRace = upcomingRaces(savedGoals, goalDate(new Date()))[0] ?? null;
   const weeksToRace = nextRace && nextRace.distanceM >= 20600 && nextRace.distanceM <= 22200 ? Math.max(0, Math.round(daysBetween(nextRace.raceDate, goalDate(new Date())) / 7)) : null;
   const coach = buildPostRunCoach(run, allRuns, health, weeksToRace);
+  const active = buildActivePlan(savedGoals, allRuns, health);
+  const goalFeedback = active.goal ? buildGoalFeedback(run, active.goal, active.planDays) : null;
   const loads = buildRunLoads(allRuns, health);
   const runLoad = loads.find((item) => item.id === run.id);
   const bodyContext = buildRunBodyContext(runLoad, localDate, health, loads);
@@ -72,7 +77,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
     <RunHero theme={status === "confirmed" ? "race" : status === "probable" ? "maybe" : coach.kind} label={status === "none" ? KIND_LABEL[coach.kind] : RACE_STATUS_LABEL[status]} name={run.name || "Hardlooptraining"} date={run.startDate} distanceM={run.distanceM ?? 0} movingTimeS={run.movingTimeS ?? 0} paceMinPerKm={run.avgPaceMinPerKm} hr={run.avgHeartRate} load={runLoad?.load ?? null} half={half} badges={buildRunBadges(run, allRuns, bars)} />
     <KmBars bars={bars} zones={buildHrZones(kmUnits, maxHr)} />
     {raw._coach_detail_loaded !== true && !Array.isArray(raw.splits_metric) && <RunDetailLoader activityId={run.id} />}
-    <section className="c-detail-lesson">{askInfo && <RunTypeChoice runId={run.id} kind={coach.kind} sourceLabel="" override={run.kindOverride} ask={askInfo} askOnly />}<RunLessonCard lesson={coach.lesson} /></section>
+    <section className="c-detail-lesson">{askInfo && <RunTypeChoice runId={run.id} kind={coach.kind} sourceLabel="" override={run.kindOverride} ask={askInfo} askOnly />}{goalFeedback && <GoalFeedbackCard feedback={goalFeedback} />}<RunLessonCard lesson={coach.lesson} /></section>
     <section className="p-section" aria-label="Lichaam rond deze run"><RunBodyCard context={bodyContext} loadBasis={runLoad?.loadBasis} /></section>
     <details className="p-fold">
       <summary><span>Per kilometer en meer details</span><small>voor als je dieper wilt</small></summary>

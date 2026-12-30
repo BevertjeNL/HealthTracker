@@ -60,7 +60,9 @@ test("a completed half marathon earns controlled weekly tempo work even with low
   const plan = buildGoalPlan(goal, sparseButExperienced, context, tuesday);
   const days = plan.weeks.flatMap((week) => week.days);
   assert.equal(plan.level, "gericht voorbereiden");
-  assert.match(plan.today.label, /Soepel tempo na je wedstrijd/);
+  // Two days after a half marathon is still a rest day; the easy speed follows a day later.
+  assert.equal(plan.today.label, "Vandaag herstel");
+  assert.equal(days.find((day) => day.date === "2026-10-07").title, "Soepel tempo na je wedstrijd");
   assert.match(days.find((day) => day.tone === "long").detail, /13,5 km/);
   assert.match(days.find((day) => day.title === "Rustige duurloop (mag vervallen)").detail, /Sla over/);
 });
@@ -137,18 +139,12 @@ test("the earliest upcoming race leads and a past race drops out", () => {
   assert.deepEqual(upcomingRaces(races, "2026-11-02").map((race) => race.id), [3]);
 });
 
-test("a distant race waits for its preparation window instead of prescribing race sessions", () => {
+test("a distant race gets a schedule all the way to race day", () => {
   const distant = { ...goal, raceDate: "2027-04-18" };
   const plan = buildGoalPlan(distant, runs, context, now);
   assert.equal(plan.phase, "aanloop");
-  assert.equal(plan.preparationStart, addDays(distant.raceDate, -plan.preparationWeeks * 7));
-  assert.equal(plan.weeks.length, 0);
-  assert.equal(plan.nextSession, null);
-  assert.match(plan.today.label, /Nog geen wedstrijdschema/);
-  const start = new Date(`${plan.preparationStart}T12:00:00Z`);
-  const active = buildGoalPlan(distant, runs, context, start);
-  assert.equal(active.phase, "voorbereiding");
-  assert.ok(active.weeks.length > 0);
+  assert.equal(plan.weeks.flatMap((week) => week.days).length, plan.daysUntilRace);
+  assert.ok(plan.nextSession);
 });
 
 test("a thin running base gets more preparation time than a ready athlete", () => {

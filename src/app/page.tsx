@@ -4,6 +4,7 @@ import { desc, gte, sql } from "drizzle-orm";
 import { AdviceGlance } from "@/components/AdviceCard";
 import { BodyAlert } from "@/components/BodyAlert";
 import { CoachNav } from "@/components/CoachNav";
+import { GoalFeedbackCard } from "@/components/GoalFeedbackCard";
 import { DataRefreshButton } from "@/components/DataRefreshButton";
 import { RunDetailLoader } from "@/components/RunDetailLoader";
 import { RunTypeChoice } from "@/components/RunTypeChoice";
@@ -12,15 +13,16 @@ import { WeekStrip } from "@/components/WeekStrip";
 import { db } from "@/db";
 import { activities, healthMetrics, trainingGoals } from "@/db/schema";
 import { buildAdviceSet } from "@/lib/advice";
-import { buildCoachToday, buildPostRunCoach, postRunPlanWarning } from "@/lib/coach";
+import { buildActivePlan } from "@/lib/active-plan";
+import { buildGoalFeedback } from "@/lib/goal-feedback";
 import { buildNextRun } from "@/lib/next-run";
 import { fmtDate, fmtDuration, fmtKm, fmtPace } from "@/lib/format";
-import { buildGoalPlan, dateText, raceTimeS, goalDate, upcomingRaces } from "@/lib/goal-plan";
+import { dateText, raceTimeS } from "@/lib/goal-plan";
 import { clockText } from "@/lib/goal-time";
 import { buildCalendarMonth, currentWeek, toCalendarRuns } from "@/lib/race-calendar";
 import { KIND_LABEL, toAnalysisRun } from "@/lib/run-analysis";
 import { structureSummary } from "@/lib/run-structure";
-import { amsterdamDay, buildTrainingHealth } from "@/lib/training-health";
+import { amsterdamDay } from "@/lib/training-health";
 import { watchWorkout } from "@/lib/watch-workout";
 import { requirePageSession } from "@/lib/page-auth";
 
@@ -35,21 +37,16 @@ export default async function Home() {
     db.select().from(trainingGoals).orderBy(trainingGoals.raceDate),
   ]);
   const now = new Date();
-  const coach = buildCoachToday(runs, health, now);
-  const body = buildTrainingHealth(runs, health, now);
+  const { coach, body, review, races, goal, plan: goalPlan, planDays } = buildActivePlan(savedGoals, runs, health, now);
   const last = coach.lastRun;
-  const review = last ? buildPostRunCoach(last, runs, health) : null;
-  const races = upcomingRaces(savedGoals, goalDate(now));
-  const goal = races[0] ?? null;
-  const goalPlan = goal ? buildGoalPlan(goal, runs, { recoveryScore: coach.recovery.score, loadChangePct: coach.load.changePct, sleepConcern: coach.sleep.concern, generalAdvice: coach.advice, lastRunWarning: last && review ? postRunPlanWarning(review, last.startDate) : null }, now) : null;
-  const activePlan = goalPlan && goalPlan.phase === "voorbereiding" ? goalPlan : null;
-  const nextRun = buildNextRun({ runs, coach, body: { alertLevel: body.alert.level, alertSignals: body.alert.signals, hrvDeltaPct: body.trends.hrvMs.deltaPct, rhrDeltaPct: body.trends.restingHeartRate.deltaPct }, planDays: activePlan?.weeks.flatMap((week) => week.days) ?? null });
+  const goalFeedback = last && goal ? buildGoalFeedback(last, goal, planDays, now) : null;
+  const nextRun = buildNextRun({ runs, coach, body: { alertLevel: body.alert.level, alertSignals: body.alert.signals, hrvDeltaPct: body.trends.hrvMs.deltaPct, rhrDeltaPct: body.trends.restingHeartRate.deltaPct }, planDays: goal ? planDays : null });
   const watchSteps = watchWorkout(nextRun.detail);
   const stale = coach.healthAgeDays == null || coach.healthAgeDays > 1;
 
   const latestAnalysis = last ? toAnalysisRun(last) : null;
   const advice = buildAdviceSet(body, health.filter((row) => row.weightKg != null).map((row) => ({ date: row.date, value: row.weightKg })), last ? amsterdamDay(last.startDate) : null);
-  const week = currentWeek(buildCalendarMonth(body.today.slice(0, 7), body.today, { planDays: activePlan?.weeks.flatMap((w) => w.days) ?? [], races: races, runs: toCalendarRuns(runs) }), body.today);
+  const week = currentWeek(buildCalendarMonth(body.today.slice(0, 7), body.today, { planDays, races: races, runs: toCalendarRuns(runs) }), body.today);
 
   return <div className="c-shell"><main id="main-content" className="c-container"><CoachNav active="today" />
     <header className="p-head">
@@ -86,7 +83,7 @@ export default async function Home() {
       </section>
 
       {goalPlan && goal && <section className="p-goalbar" aria-label="Eerstvolgende wedstrijd">
-        <div><span className="p-overline">EERSTVOLGENDE WEDSTRIJD</span><h2><b className="p-goal-count">{goalPlan.daysUntilRace}</b> {goalPlan.daysUntilRace === 1 ? "dag" : "dagen"} tot {goal.name ?? goalPlan.distanceLabel.toLowerCase()}</h2><p>{dateText(goal.raceDate)} · {goalPlan.phase === "aanloop" ? `gerichte voorbereiding vanaf ${dateText(goalPlan.preparationStart)}` : `doeltijd ${clockText(raceTimeS(goal))}`}</p></div>
+        <div><span className="p-overline">EERSTVOLGENDE WEDSTRIJD</span><h2><b className="p-goal-count">{goalPlan.daysUntilRace}</b> {goalPlan.daysUntilRace === 1 ? "dag" : "dagen"} tot {goal.name ?? goalPlan.distanceLabel.toLowerCase()}</h2><p>{dateText(goal.raceDate)} · doeltijd {clockText(raceTimeS(goal))}</p></div>
         <Link href="/goal">Naar je kalender →</Link>
       </section>}
       {!goalPlan && <section className="p-goalbar" aria-label="Wedstrijddoel"><div><span className="p-overline">JE WEDSTRIJD</span><h2>Kies je volgende wedstrijd</h2><p>Zet een datum op de kalender en je krijgt een schema vanuit je huidige basis.</p></div><Link href="/goal">Open de kalender →</Link></section>}
@@ -96,7 +93,7 @@ export default async function Home() {
         {latestAnalysis && latestAnalysis.raw._coach_detail_loaded !== true && !Array.isArray(latestAnalysis.raw.splits_metric) && <RunDetailLoader activityId={last.id} />}
         <div className="p-runhead"><span className="c-kind">{KIND_LABEL[review.kind]}</span><span>{fmtDate(last.startDate)}</span><b>{fmtKm(last.distanceM)}</b><b>{fmtPace(last.avgPaceMinPerKm)}</b><b>{fmtDuration(last.movingTimeS)}</b></div>
         {review.pacing?.needsConfirmation && review.pacing.structure && <RunTypeChoice runId={last.id} kind={review.kind} sourceLabel="" override={last.kindOverride} ask={{ summary: structureSummary(review.pacing.structure), steadyKind: review.kind === "long" ? "long" : "easy" }} askOnly />}
-        <RunLessonCard lesson={review.lesson} compact />
+        {goalFeedback ? <GoalFeedbackCard feedback={goalFeedback} /> : <RunLessonCard lesson={review.lesson} compact />}
       </section>}
     </>}
     <footer className="c-footer">PULSE / JOUW HARDLOOPCOACH <span>Strava × Apple Health</span></footer>
