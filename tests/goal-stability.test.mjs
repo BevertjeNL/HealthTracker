@@ -76,3 +76,16 @@ test("a fast session that stayed well under target pace gets one repetition less
   const details = buildGoalPlan(goal, runs, context, now).weeks.flatMap((week) => week.days).map((day) => day.detail).join(" ");
   assert.match(details, /Eén herhaling minder/);
 });
+
+test("every planned run carries the exact Apple Watch input, with the same numbers as the text", () => {
+  const goal = { distanceM: 21097, raceDate: "2027-01-24", targetPaceSecPerKm: 313, targetTimeS: 6600, name: null };
+  const context = { recoveryScore: 80, loadChangePct: 0, generalAdvice: { label: "x", detail: "x", coach: "x" } };
+  const runs = [3, 9, 16].map((back, index) => ({ ...randomRun(index + 1), name: "Duurloop", kindOverride: "long", startDate: new Date(now.getTime() - back * 86_400_000), distanceM: 18000, movingTimeS: 6300, raw: {} }));
+  const plan = buildGoalPlan(goal, runs, context, now);
+  const days = [...plan.weeks.flatMap((week) => week.days), plan.raceDay];
+  for (const day of days) assert.equal(Boolean(day.watch), day.tone !== "rest", `${day.date} ${day.title}`);
+  const interval = days.find((day) => day.title === "Intervaltraining (snelheid)").watch;
+  assert.deepEqual(interval.blocks[1], { repeat: 6, steps: [{ part: "Inspanning", goal: "Afstand 1,00 km", alert: "Tempo, bereik 4:50–5:00 /km" }, { part: "Herstel", goal: "Tijd 2:00", alert: "Geen" }] });
+  assert.deepEqual(interval.blocks.map((block) => block.steps[0].part), ["Warming-up", "Inspanning", "Cooling-down"]);
+  assert.deepEqual(plan.raceDay.watch.blocks.map((block) => block.steps[0].goal), ["Afstand 5,00 km", "Afstand 12,00 km", "Afstand 4,10 km"]);
+});

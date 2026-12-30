@@ -618,14 +618,14 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .k-week { margin-top: 18px; }
 .k-week h3 { margin: 0 0 8px; color: var(--p-ink); font-size: 17px; letter-spacing: -.02em; }
 .k-week ol { margin: 0; padding: 0; display: grid; gap: 8px; list-style: none; }
-.k-week li { padding: 14px 16px; border: 1px solid var(--p-line); border-left: 6px solid #3979d4; border-radius: 16px; background: #ffffff; }
-.k-week li.quality { border-left-color: #d9475c; }
-.k-week li.long { border-left-color: #7457d8; }
-.k-week li.race { border-left-color: #16a34a; }
-.k-week li div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.k-week li b { color: var(--p-muted); font-size: 13px; }
-.k-week li strong { color: var(--p-ink); font-size: 16px; }
-.k-week li p { margin: 6px 0 0; color: var(--p-text); font-size: 14.5px; line-height: 1.55; }
+.k-week > ol > li { padding: 14px 16px; border: 1px solid var(--p-line); border-left: 6px solid #3979d4; border-radius: 16px; background: #ffffff; }
+.k-week > ol > li.quality { border-left-color: #d9475c; }
+.k-week > ol > li.long { border-left-color: #7457d8; }
+.k-week > ol > li.race { border-left-color: #16a34a; }
+.k-week > ol > li > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.k-week > ol > li > div:first-child b { color: var(--p-muted); font-size: 13px; }
+.k-week > ol > li > div:first-child strong { color: var(--p-ink); font-size: 16px; }
+.k-week > ol > li > p { margin: 6px 0 0; color: var(--p-text); font-size: 14.5px; line-height: 1.55; }
 @media (max-width: 700px) { .k-paces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .k-later { margin-top: 18px; }
 .k-later summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--p-ink); font-weight: 700; }
@@ -634,3 +634,13 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .p-goalfb h3 { margin: 4px 0 10px; color: var(--p-ink); font-size: 21px; }
 .p-goalfb ul { margin: 0; padding-left: 18px; color: var(--p-text); font-size: 15px; line-height: 1.55; }
 .p-goalfb p { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--p-line); color: var(--p-ink); font-size: 14.5px; line-height: 1.55; }
+.p-watch summary { min-height: 44px; display: flex; align-items: center; }
+.p-watch-blocks { margin-top: 12px; display: grid; gap: 8px; }
+.p-watch-block { padding: 10px 12px; border: 1px dashed currentColor; border-radius: 12px; }
+.p-watch-repeat { margin: 0 0 6px; }
+.p-watch-block dl { margin: 0; }
+.p-watch-block dl + dl { margin-top: 10px; }
+.p-watch-block dt { font-weight: 800; }
+.p-watch-block dd { margin: 0; }
+.k-week .p-watch { margin: 10px 0 0; padding: 4px 14px; border-color: var(--p-line); background: #f6f8f5; color: var(--p-ink); }
+.k-week .p-watch[open] { padding-bottom: 14px; }

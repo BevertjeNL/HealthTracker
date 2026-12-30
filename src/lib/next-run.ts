@@ -23,6 +23,8 @@ export type NextRun = {
   /** Korte feiten uit je eigen cijfers die bepalen waarom het deze dag is. Maximaal drie. */
   basis: string[];
   source: "schema" | "coach";
+  /** Apple Watch-invoer van de geplande training. */
+  watch?: PlanDay["watch"];
   /** Er is vandaag al gelopen: de eerstvolgende run begint ná vandaag. */
   ranToday: boolean;
 };
@@ -101,5 +103,5 @@ export function buildNextRun({ runs, coach, body, planDays }: NextRunInput): Nex
 
   const delayed = minOffset > 0;
   const tone: NextRun["tone"] = body.alertLevel === "stop" || (score != null && score < 58) ? "critical" : delayed || easyOnly ? "warning" : "good";
-  return { offset, date, whenLabel: offset === 0 ? "Vandaag" : whenLabel(date), inLabel: inLabel(offset), title: found.title, detail: found.detail, kind: found.kind, tone, basis: basis.slice(0, 3), source, ranToday };
+  return { offset, date, whenLabel: offset === 0 ? "Vandaag" : whenLabel(date), inLabel: inLabel(offset), title: found.title, detail: found.detail, kind: found.kind, tone, basis: basis.slice(0, 3), source, watch: source === "schema" ? planned?.watch : undefined, ranToday };
 }

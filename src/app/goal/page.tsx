@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CoachNav } from "@/components/CoachNav";
 import { RaceCalendar, TONE_NAME } from "@/components/RaceCalendar";
 import { GoalEditor } from "@/components/GoalEditor";
+import { WatchSteps } from "@/components/WatchSteps";
 import { TargetAdvice } from "@/components/TargetAdvice";
 import { deleteTrainingGoalAction } from "@/app/goal/actions";
 import { db } from "@/db";
@@ -49,7 +50,7 @@ export default async function GoalPage({ searchParams }: { searchParams: Promise
   const laterWeeks = schemaWeeks.filter((week, index) => !isNear(week, index));
   const renderWeek = (week: (typeof schemaWeeks)[number]) => <div className="k-week" key={week.weeksOut}>
     <h3>{week.weeksOut <= 1 ? "Wedstrijdweek" : `${week.weeksOut} weken voor de start`}</h3>
-    <ol>{week.days.map((day) => <li key={day.date} className={day.tone}><div><b>{dateText(day.date)}</b><strong>{day.title}</strong></div><p>{day.detail}</p></li>)}</ol>
+    <ol>{week.days.map((day) => <li key={day.date} className={day.tone}><div><b>{dateText(day.date)}</b><strong>{day.title}</strong></div><p>{day.detail}</p>{day.watch && <WatchSteps plan={day.watch} />}</li>)}</ol>
   </div>;
   const profiles = GOAL_DISTANCES.map((item) => buildTargetProfile(analysisRuns, item.meters, now));
 
