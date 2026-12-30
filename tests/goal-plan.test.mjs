@@ -21,19 +21,24 @@ test("a four-week goal has specific sessions, a shorter final long run and race-
   assert.equal(plan.daysUntilRace, 28);
   assert.equal(plan.level, "gericht voorbereiden");
   assert.equal(plan.weeks.length, 4);
-  const longRuns = plan.weeks.flatMap((week) => week.days).filter((day) => day.tone === "long");
+  const days = plan.weeks.flatMap((week) => week.days);
+  const longRuns = days.filter((day) => day.tone === "long");
   assert.equal(longRuns.length, 3);
-  assert.match(longRuns.at(-1).detail, /omvang neemt nu af/);
+  assert.equal(longRuns.at(-1).km, 14);
   assert.equal(plan.weeks.at(-1).days.some((day) => day.tone === "long"), false);
+  assert.deepEqual(days.filter((day) => day.tone === "quality").map((day) => day.title), ["Drempeltraining", "Intervaltraining (snelheid)", "Wedstrijdtempo", "Aanscherpen op wedstrijdtempo"]);
   assert.equal(plan.raceDay.date, "2026-11-04");
   assert.match(plan.raceDay.detail, /5:20/);
-  assert.match(plan.weeks.flatMap((week) => week.days).find((day) => day.title === "Doeltempo verkennen").detail, /2 × 6 min/);
 });
 
-test("three sustained runs near goal pace permit a longer controlled tempo block", () => {
-  const supported = runs.map((run, index) => index < 3 ? { ...run, distanceM: 12000, avgPaceMinPerKm: 5.4 } : run);
-  const plan = buildGoalPlan(goal, supported, context, now);
-  assert.match(plan.weeks.flatMap((week) => week.days).find((day) => day.title === "Doeltempo oefenen").detail, /3 × 8 min/);
+test("speed sessions follow the race pace, not the slow pace of a long training run", () => {
+  const slowLong = { startDate: new Date(now.getTime() - 86_400_000), distanceM: 24000, movingTimeS: 8400, avgPaceMinPerKm: 5.83, name: "Duurloop" };
+  const plan = buildGoalPlan(goal, [...runs, slowLong], context, now);
+  assert.deepEqual(plan.paces, { race: 320, interval: 305, threshold: 315, easyFast: 360, easySlow: 390 });
+  const days = plan.weeks.flatMap((week) => week.days);
+  assert.match(days.find((day) => day.title === "Intervaltraining (snelheid)").detail, /6 × 1 km op 5:05\/km/);
+  assert.match(days.find((day) => day.title === "Wedstrijdtempo").detail, /3 × 3 km op 5:20\/km/);
+  assert.equal(days.some((day) => day.title.startsWith("Soepel tempo")), false);
 });
 
 test("a limited running base does not prescribe goal-pace intervals or a large long-run jump", () => {
@@ -45,21 +50,19 @@ test("a limited running base does not prescribe goal-pace intervals or a large l
 });
 
 test("a completed half marathon earns controlled weekly tempo work even with low run frequency", () => {
-  const thursday = new Date("2026-10-08T12:00:00Z");
+  const tuesday = new Date("2026-10-06T12:00:00Z");
   const sparseButExperienced = [
     { startDate: new Date("2026-10-04T10:00:00Z"), distanceM: 21100, movingTimeS: 6840, avgPaceMinPerKm: 5.4, name: "Halve marathon" },
     { startDate: new Date("2026-09-25T10:00:00Z"), distanceM: 11000, movingTimeS: 3600, avgPaceMinPerKm: 5.45, name: "Training" },
     { startDate: new Date("2026-09-15T10:00:00Z"), distanceM: 9000, movingTimeS: 3100, avgPaceMinPerKm: 5.7, name: "Training" },
     { startDate: new Date("2026-09-05T10:00:00Z"), distanceM: 9000, movingTimeS: 3300, avgPaceMinPerKm: 5.9, name: "Training" },
   ];
-  const plan = buildGoalPlan(goal, sparseButExperienced, context, thursday);
+  const plan = buildGoalPlan(goal, sparseButExperienced, context, tuesday);
   const days = plan.weeks.flatMap((week) => week.days);
   assert.equal(plan.level, "gericht voorbereiden");
-  assert.equal(days.filter((day) => day.tone === "quality").length, 4);
-  assert.match(days.filter((day) => day.tone === "quality").at(-1).detail, /2 × 4 min/);
-  assert.match(plan.today.label, /Soepel tempo/);
-  assert.match(days.find((day) => day.tone === "long").detail, /12 km/);
-  assert.match(days.find((day) => day.title === "Optionele rustige loop").detail, /Sla deze extra loop over/);
+  assert.match(plan.today.label, /Soepel tempo na je wedstrijd/);
+  assert.match(days.find((day) => day.tone === "long").detail, /13,5 km/);
+  assert.match(days.find((day) => day.title === "Rustige duurloop (mag vervallen)").detail, /Sla over/);
 });
 
 test("a newly imported distance run changes the generated plan", () => {
@@ -74,33 +77,33 @@ test("a newly imported distance run changes the generated plan", () => {
 });
 
 test("low recovery replaces today's quality session with rest", () => {
-  const thursday = new Date("2026-10-08T12:00:00Z");
-  const plan = buildGoalPlan(goal, runs, { ...context, recoveryScore: 40 }, thursday);
+  const tuesday = new Date("2026-10-13T12:00:00Z");
+  const plan = buildGoalPlan(goal, runs, { ...context, recoveryScore: 40 }, tuesday);
   assert.match(plan.today.label, /Herstel/);
   assert.equal(plan.weeks[0].days[0].status, "adjusted");
   assert.equal(plan.weeks[0].days[0].tone, "rest");
 });
 
 test("a fresh sleep concern postpones today's quality session", () => {
-  const thursday = new Date("2026-10-08T12:00:00Z");
-  const plan = buildGoalPlan(goal, runs, { ...context, sleepConcern: true }, thursday);
+  const tuesday = new Date("2026-10-13T12:00:00Z");
+  const plan = buildGoalPlan(goal, runs, { ...context, sleepConcern: true }, tuesday);
   assert.equal(plan.today.label, "Herstel krijgt voorrang");
   assert.match(plan.today.coach, /slaap/);
   assert.equal(plan.weeks[0].days[0].status, "adjusted");
 });
 
 test("recent split deterioration postpones a hard session even when recovery score is normal", () => {
-  const thursday = new Date("2026-10-08T12:00:00Z");
-  const plan = buildGoalPlan(goal, runs, { ...context, lastRunWarning: { at: new Date("2026-10-07T08:00:00Z"), reason: "Tempoverlies in de tweede helft." } }, thursday);
+  const tuesday = new Date("2026-10-13T12:00:00Z");
+  const plan = buildGoalPlan(goal, runs, { ...context, lastRunWarning: { at: new Date("2026-10-12T08:00:00Z"), reason: "Tempoverlies in de tweede helft." } }, tuesday);
   assert.equal(plan.today.label, "Herstel krijgt voorrang");
   assert.match(plan.today.coach, /Tempoverlies/);
   assert.equal(plan.weeks[0].days[0].status, "adjusted");
 });
 
 test("recent pacing deterioration changes the goal assessment after the immediate rest window", () => {
-  const thursday = new Date("2026-10-08T12:00:00Z");
-  const plan = buildGoalPlan(goal, runs, { ...context, lastRunWarning: { at: new Date("2026-10-04T08:00:00Z"), reason: "Tempoverlies in de tweede helft." } }, thursday);
-  assert.match(plan.assessment, /rustigere start/);
+  const tuesday = new Date("2026-10-13T12:00:00Z");
+  const plan = buildGoalPlan(goal, runs, { ...context, lastRunWarning: { at: new Date("2026-10-09T08:00:00Z"), reason: "Tempoverlies in de tweede helft." } }, tuesday);
+  assert.match(plan.assessment, /bewust rustig/);
   assert.match(plan.evidence.join(" "), /Tempoverlies/);
 });
 
@@ -115,7 +118,8 @@ test("a future-dated Strava run cannot mark a planned session as completed", () 
   const future = { startDate: new Date("2026-10-08T08:00:00Z"), distanceM: 6500, movingTimeS: 2100, avgPaceMinPerKm: 5.4, name: "Loop" };
   const plan = buildGoalPlan(goal, [...runs, future], context, now);
   const tomorrow = plan.weeks.flatMap((week) => week.days).find((day) => day.date === "2026-10-08");
-  assert.equal(tomorrow.status, "planned");
+  assert.equal(tomorrow.actualKm, null);
+  assert.notEqual(tomorrow.status, "run-recorded");
 });
 
 test("calendar arithmetic stays correct across the Amsterdam daylight-saving change", () => {
@@ -187,7 +191,7 @@ test("a long run or fast session that was already run is not asked again", () =>
   const saturday = new Date("2026-10-10T20:00:00Z");
   const long = buildGoalPlan(goal, [...history, runOn("2026-10-09", 18000)], context, saturday);
   assert.match(planned(long, "2026-10-11").note, /al gelopen/);
-  const wednesday = new Date("2026-10-07T20:00:00Z");
-  const fast = buildGoalPlan(goal, [...history, runOn("2026-10-07", 8000, "Interval 6x800")], context, wednesday);
-  assert.match(planned(fast, "2026-10-08").note, /al gedaan/);
+  const monday = new Date("2026-10-12T20:00:00Z");
+  const fast = buildGoalPlan(goal, [...history, runOn("2026-10-12", 8000, "Interval 6x800")], context, monday);
+  assert.match(planned(fast, "2026-10-13").note, /al gedaan/);
 });

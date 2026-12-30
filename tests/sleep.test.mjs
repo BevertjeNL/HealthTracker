@@ -19,5 +19,6 @@ test("weekly sleep comparison needs enough actual nights", () => {
 
 test("watch steps only appear for interval prescriptions", () => {
   assert.equal(watchWorkout("30–40 min rustig"), null);
+  assert.equal(watchWorkout("2 km inlopen · 3 × 1,5 km op 5:05/km · 1,5 km uitlopen. Samen ongeveer 8 km.").length, 3);
   assert.deepEqual(watchWorkout("10 min rustig inlopen · 3 × 6 min stevig met 3 min dribbelpauze · 10 min uitlopen"), ["10 min rustig inlopen", "3 × 6 min stevig met 3 min dribbelpauze", "10 min uitlopen"]);
 });
