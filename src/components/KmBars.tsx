@@ -11,7 +11,7 @@ export function KmBars({ bars, zones, target = null }: { bars: KmBar[]; zones: H
     <div className="p-kmcard-head"><h2 id="km-title">Kilometer voor kilometer</h2>
       <ul><li className="fast">sneller</li><li className="steady">rond gemiddeld</li><li className="slow">rustiger</li></ul>
     </div>
-    {target && <p className={`p-kmtarget-note ${!target.judge ? "info" : onTarget >= full / 2 ? "good" : onTarget > 0 ? "warn" : "bad"}`}><i aria-hidden="true" />Streeftempo {target.pace}/km ({target.name}): <b>{onTarget} van {full} km</b> op of sneller{target.judge ? "" : " · bij een duurloop hoeft dat niet"}</p>}
+    {target && <p className={`p-kmtarget-note ${!target.judge ? "info" : onTarget >= full / 2 ? "good" : onTarget > 0 ? "warn" : "bad"}`}><i aria-hidden="true" />Streeftempo {target.pace}/km ({target.name}): <b>{onTarget} van {full} km</b> op of sneller</p>}
     <ol className={`p-kmbars${dense ? " dense" : ""}`}>{bars.map((bar, index) => <li key={bar.label} className={bar.tone} title={`km ${bar.label}: ${bar.pace} /km${bar.hr ? `, ${Math.round(bar.hr)} bpm` : ""}`}>
       <span className="p-kmbar-pace">{bar.pace}</span>
       <span className="p-kmbar-track"><i style={{ height: `${bar.heightPct}%` }} />{target && <b className="p-kmtarget" style={{ bottom: `${target.pct}%` }} />}</span>

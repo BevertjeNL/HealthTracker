@@ -71,7 +71,7 @@ function raceDetail(distanceKm: number, paceSec: number) {
   const first = Math.max(1, Math.round(distanceKm * (distanceKm >= 20 ? 0.25 : 0.2)));
   const last = Math.max(1, Math.round(distanceKm * 0.2));
   const midEnd = Math.round(distanceKm) - last;
-  return `Km 1–${first}: ${paceText(paceSec + 3)}–${paceText(paceSec + 5)}/km, bewust niet sneller. Km ${first + 1}–${midEnd}: ${paceText(paceSec)}/km. Vanaf km ${midEnd + 1}: ${paceText(paceSec - 5)}–${paceText(paceSec)}/km als ademhaling en benen gecontroleerd voelen; zo niet, houd ${paceText(paceSec)}/km vast.`;
+  return `Km 1–${first}: ${paceText(paceSec + 3)}–${paceText(paceSec + 5)}/km. Km ${first + 1}–${midEnd}: ${paceText(paceSec)}/km. Vanaf km ${midEnd + 1}: ${paceText(paceSec - 5)}–${paceText(paceSec)}/km als het goed voelt.`;
 }
 
 /** Training paces in seconds per km, all derived from the race pace you are training for. */
@@ -132,19 +132,19 @@ function sessionForDate(date: string, raceDate: string, distanceM: number, paceS
   const day = (title: string, detail: string, tone: PlanDay["tone"], km?: number, watch?: WatchPlan): PlanDay => ({ date, title, detail, tone, status: "planned", actualKm: null, ...(km == null ? {} : { km }), ...(watch ? { watch } : {}) });
   const around = (seconds: number) => watchPace(seconds - 5, seconds + 5);
   const blocks = (title: string, reps: Reps, paceSecRep: number, why: string) => {
-    if (context.fewerReps && until > 7) { reps = { ...reps, n: reps.n - 1 }; why += " Eén herhaling minder dan normaal: je vorige snelle training bleef onder je doeltempo."; }
+    if (context.fewerReps && until > 7) { reps = { ...reps, n: reps.n - 1 }; why += " Eén herhaling minder: vorige keer onder doeltempo."; }
     const jogKm = ((reps.n - 1) * reps.rest * 60) / paces.easySlow;
     const total = roundHalf(WARM_KM + reps.n * reps.km + jogKm + COOL_KM);
-    return day(title, `${kmText(WARM_KM)} km inlopen op ${easy} · ${reps.n} × ${repText(reps.km)} op ${paceText(paceSecRep)}/km met ${reps.rest} min dribbelen · ${kmText(COOL_KM)} km uitlopen. Samen ongeveer ${kmText(total)} km. ${why}`, "quality", undefined, { name: `Pulse ${reps.n}x${repText(reps.km).replace(" ", "")}`, blocks: [warmUp(watchKm(WARM_KM)), repeats(reps.n, { goal: watchKm(reps.km), alert: around(paceSecRep) }, watchTime(reps.rest * 60)), coolDown(watchKm(COOL_KM))] });
+    return day(title, `${kmText(WARM_KM)} km inlopen op ${easy} · ${reps.n} × ${repText(reps.km)} op ${paceText(paceSecRep)}/km met ${reps.rest} min dribbelen · ${kmText(COOL_KM)} km uitlopen. Samen ongeveer ${kmText(total)} km.${why ? ` ${why.trim()}` : ""}`, "quality", undefined, { name: `Pulse ${reps.n}x${repText(reps.km).replace(" ", "")}`, blocks: [warmUp(watchKm(WARM_KM)), repeats(reps.n, { goal: watchKm(reps.km), alert: around(paceSecRep) }, watchTime(reps.rest * 60)), coolDown(watchKm(COOL_KM))] });
   };
   const easyRun = (title: string, km: number, extra: string, strides = 0) => day(title, `${kmText(km)} km rustig op ${easy}.${extra}`, "easy", undefined, strides ? { name: `Pulse rustig + ${strides}x20s`, blocks: [warmUp(watchKm(km)), repeats(strides, { goal: watchTime(20), alert: "Geen" }, watchTime(60))] } : { name: "Pulse rustig", distance: watchKm(km) });
 
   if (until === 0) return day(GOAL_DISTANCES.find((item) => item.meters === distanceM)?.label ?? "Wedstrijd", raceDetail(distanceKm, paceSec), "race", undefined, raceWatch(distanceKm, paceSec));
   if (until <= 7) {
-    if (until === 6) return easyRun("Rustig loslopen", key === "half" ? 6 : 5, " Alleen benen losmaken.");
-    if (until === 5 && context.qualityEligible) return blocks("Aanscherpen op wedstrijdtempo", QUALITY[key].sharpen, paces.race, "Doel: het ritme voelen, fris eindigen.");
+    if (until === 6) return easyRun("Rustig loslopen", key === "half" ? 6 : 5, "");
+    if (until === 5 && context.qualityEligible) return blocks("Aanscherpen op wedstrijdtempo", QUALITY[key].sharpen, paces.race, "");
     if (until === 3) return easyRun("Rustig met versnellingen", key === "half" ? 5 : 4, " Sluit af met 4 × 20 seconden vlot.", 4);
-    if (until === 1) return easyRun("Optioneel losmaken", 3, " Volledige rust mag ook.");
+    if (until === 1) return easyRun("Optioneel losmaken", 3, "");
     return rest;
   }
   const afterRace = context.recentRaceAt != null && daysBetween(date, context.recentRaceAt) >= 0 && daysBetween(date, context.recentRaceAt) <= 10;
@@ -154,29 +154,29 @@ function sessionForDate(date: string, raceDate: string, distanceM: number, paceS
     const wanted = weeksOut > 4 && weeksOut % 4 === 1 ? planKm * 0.75 : planKm;
     const longKm = roundHalf(Math.min(wanted, Math.max(4, context.longestKm + (weeksOut >= 4 ? 1 : 1.5)), afterRace ? distanceKm * 0.65 : wanted));
     const paceKm = afterRace || context.level !== "gericht voorbereiden" ? 0 : Math.min(atPace, Math.floor(longKm * 0.45));
-    if (!paceKm) return day("Lange duurloop", `${kmText(longKm)} km op ${easy}. Doel: uithoudingsvermogen; je kunt volledige zinnen spreken.`, "long", longKm, { name: "Pulse lang", distance: watchKm(longKm) });
+    if (!paceKm) return day("Lange duurloop", `${kmText(longKm)} km op ${easy}.`, "long", longKm, { name: "Pulse lang", distance: watchKm(longKm) });
     const split = weeksOut === 3 && paceKm >= 6;
     // The Watch repeats the recovery after the last block too, so that kilometre comes off the cool-down.
     const watch: WatchPlan = { name: `Pulse lang ${kmText(longKm)}km`, blocks: split
       ? [warmUp(watchKm(longKm - paceKm - 3)), repeats(2, { goal: watchKm(paceKm / 2), alert: around(paces.race) }, watchKm(1)), coolDown(watchKm(1))]
       : [warmUp(watchKm(longKm - paceKm - 1)), repeats(1, { goal: watchKm(paceKm), alert: around(paces.race) }), coolDown(watchKm(1))] };
     const detail = split
-      ? `${kmText(longKm - paceKm - 3)} km op ${easy} · 2 × ${kmText(paceKm / 2)} km op ${paceText(paces.race)}/km met 1 km rustig ertussen · 2 km uitlopen. Samen ${kmText(longKm)} km. Doel: wedstrijdtempo op vermoeide benen.`
-      : `${kmText(longKm - paceKm - 1)} km op ${easy} · ${kmText(paceKm)} km op ${paceText(paces.race)}/km · 1 km uitlopen. Samen ${kmText(longKm)} km. Doel: wedstrijdtempo op vermoeide benen.`;
+      ? `${kmText(longKm - paceKm - 3)} km op ${easy} · 2 × ${kmText(paceKm / 2)} km op ${paceText(paces.race)}/km met 1 km rustig ertussen · 2 km uitlopen. Samen ${kmText(longKm)} km.`
+      : `${kmText(longKm - paceKm - 1)} km op ${easy} · ${kmText(paceKm)} km op ${paceText(paces.race)}/km · 1 km uitlopen. Samen ${kmText(longKm)} km.`;
     return day("Lange duurloop met wedstrijdtempo", detail, "long", longKm, watch);
   }
   if (weekday === 2) {
     if (!context.qualityEligible) return easyRun("Rustig basiswerk", 5, " Sluit af met 4 × 20 seconden vlot.", 4);
-    if (afterRace) return blocks("Soepel tempo na je wedstrijd", { n: 4, km: 0.8, rest: 2 }, paces.race, "Doel: benen weer op gang, geen test.");
-    if (context.level === "basis opbouwen") return day("Korte tempoblokken", `10 min inlopen · 6 × 1 min op ${paceText(paces.threshold)}/km met 2 min dribbelen · 10 min uitlopen. Doel: wennen aan snelheid.`, "quality", undefined, { name: "Pulse 6x1min", blocks: [warmUp(watchTime(600)), repeats(6, { goal: watchTime(60), alert: around(paces.threshold) }, watchTime(120)), coolDown(watchTime(600))] });
+    if (afterRace) return blocks("Soepel tempo na je wedstrijd", { n: 4, km: 0.8, rest: 2 }, paces.race, "");
+    if (context.level === "basis opbouwen") return day("Korte tempoblokken", `10 min inlopen · 6 × 1 min op ${paceText(paces.threshold)}/km met 2 min dribbelen · 10 min uitlopen.`, "quality", undefined, { name: "Pulse 6x1min", blocks: [warmUp(watchTime(600)), repeats(6, { goal: watchTime(60), alert: around(paces.threshold) }, watchTime(120)), coolDown(watchTime(600))] });
     const kind = weeksOut === 2 ? "race" : weeksOut % 2 === 1 ? "interval" : "threshold";
-    if (kind === "interval") return blocks("Intervaltraining (snelheid)", QUALITY[key].interval, paces.interval, "Doel: sneller dan wedstrijdtempo, elke herhaling even snel.");
-    if (kind === "threshold") return blocks("Drempeltraining", QUALITY[key].threshold, paces.threshold, "Doel: hoog tempo langer volhouden.");
-    return blocks("Wedstrijdtempo", QUALITY[key].race, paces.race, "Doel: je doeltempo vastzetten.");
+    if (kind === "interval") return blocks("Intervaltraining (snelheid)", QUALITY[key].interval, paces.interval, "");
+    if (kind === "threshold") return blocks("Drempeltraining", QUALITY[key].threshold, paces.threshold, "");
+    return blocks("Wedstrijdtempo", QUALITY[key].race, paces.race, "");
   }
   if (weekday === 4) {
     const optional = context.runsPerWeek != null && context.runsPerWeek < 2;
-    return easyRun(optional ? "Rustige duurloop (mag vervallen)" : "Rustige duurloop met versnellingen", key === "half" ? 8 : key === "10k" ? 7 : 5, ` Sluit af met 6 × 20 seconden vlot, met 1 min dribbelen.${optional ? " Sla over als drie trainingen in een week te veel zijn." : ""}`, 6);
+    return easyRun(optional ? "Rustige duurloop (mag vervallen)" : "Rustige duurloop met versnellingen", key === "half" ? 8 : key === "10k" ? 7 : 5, ` Sluit af met 6 × 20 seconden vlot, met 1 min dribbelen.`, 6);
   }
   return rest;
 }
@@ -244,7 +244,8 @@ export function buildGoalPlan(goal: TrainingGoal, runs: Activity[], context: Goa
   const recentPacingWarning = context.lastRunWarning && daysBetween(today, goalDate(context.lastRunWarning.at)) >= 0 && daysBetween(today, goalDate(context.lastRunWarning.at)) <= 14 ? context.lastRunWarning : null;
   const baseAssessment = level === "basis opbouwen" ? "Bouw eerst loopritme en afstand op, met korte vlotte blokken." : "Drie vaste momenten per week: dinsdag snelheid (interval, drempel of wedstrijdtempo), donderdag rustig, zondag lang.";
   const assessment = `${baseAssessment} ${recentPacingWarning ? "Je laatste loop liet tempoverlies zien: start de eerste herhaling bewust rustig. " : ""}${paceSupported ? `Je recente runs ondersteunen ${paceText(paces.race)}/km.` : `${paceText(paces.race)}/km heb je in de laatste 6 weken nog niet lang volgehouden. Je doeltijd blijft het streefdoel; haal je een herhaling niet, loop haar dan 5 s/km rustiger en bouw ernaartoe.`}`;
-  const evidence = [recent.length >= 3 ? `${(recent.length / 6).toFixed(1).replace(".", ",")} runs per week in de laatste 6 weken` : "Je schema begint met twee vaste loopmomenten per week", `Langste run in 6 weken: ${last42LongestKm.toFixed(1).replace(".", ",")} km`, recentPacingWarning ? "Tempoverlies in de laatste loop: start de tempoblokken rustiger" : recentFullDistance ? "De wedstrijdafstand is al recent gelopen; focus op tempovastheid" : sustainedPace ? "Drie langere runs ondersteunen korte blokken rond het doeltempo" : "Tempoblokken worden op inspanning gestuurd", context.recoveryScore == null ? "Herstel: houd zware en rustige dagen gescheiden" : `Herstel ${context.recoveryScore}/100`, context.loadChangePct == null ? "Weekbelasting: verhoog de omvang niet om trainingen in te halen" : `Laatste 7 dagen ${Math.abs(context.loadChangePct)}% ${context.loadChangePct >= 0 ? "boven" : "onder"} je basis`];
+  // Only figures and real warnings; general advice is left out.
+  const evidence = [recent.length >= 3 ? `${(recent.length / 6).toFixed(1).replace(".", ",")} runs per week` : "Start: 2 runs per week", `Langste: ${last42LongestKm.toFixed(1).replace(".", ",")} km`, ...(recentPacingWarning ? ["Tempoverlies laatste loop"] : []), ...(paceSupported ? [] : [`${paceText(paces.race)}/km nog niet lang gelopen`]), ...(context.recoveryScore == null ? [] : [`Herstel ${context.recoveryScore}/100`]), ...(context.loadChangePct == null ? [] : [`Week ${context.loadChangePct >= 0 ? "+" : "−"}${Math.abs(context.loadChangePct)}%`])];
   // Facts from your last fast session: clearly slower than target pace means one repetition less next time.
   const lastFast = runs.filter((run) => run.startDate.getTime() <= now.getTime() && run.startDate.getTime() >= now.getTime() - 21 * DAY_MS).sort((a, b) => b.startDate.getTime() - a.startDate.getTime()).map((run) => detectTimedIntervals((run.raw ?? {}) as Record<string, unknown>)).find((session) => session != null);
   const sessionContext: SessionContext = { level, longestKm: last42LongestKm, runsPerWeek, qualityEligible, recentRaceAt: recentRace ? goalDate(recentRace.startDate) : null, paces, fewerReps: lastFast != null && lastFast.fastPaceSec > paces.race + 5 };

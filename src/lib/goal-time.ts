@@ -88,9 +88,9 @@ export function judgeTargetTime(profile: TargetProfile, targetS: number, weeks: 
   const reachable = predicted * (1 - gain);
   const gapPct = Math.round(Math.abs(1 - targetS / predicted) * 100);
   const suggestedS = roundTo30(predicted * (1 - gain / 2));
-  const endurance = profile.enduranceShort ? ` Je langste run van de laatste 8 weken is ${profile.longestKm.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} km; bouw de lange duurloop op.` : "";
-  if (targetS > predicted * 1.05) return { level: "ruim", label: "Voorzichtig doel", text: `${gapPct}% langzamer dan je nu aankunt. Prima om uit te lopen; scherper kan.${endurance}`, suggestedS };
-  if (targetS >= predicted * 0.99) return { level: "haalbaar", label: "Goed streefdoel", text: `Past bij je huidige vorm. Houd regelmaat vast en start niet te snel.${endurance}`, suggestedS: null };
-  if (targetS >= reachable) return { level: "ambitieus", label: "Ambitieus, wel haalbaar", text: `${gapPct}% sneller dan je nu aankunt. Met ${Math.round(weeks)} weken gerichte training kan dat.${endurance}`, suggestedS: null };
-  return { level: "te-scherp", label: "Te scherp voor nu", text: `${gapPct}% sneller dan je nu aankunt, meer dan in ${Math.max(0, Math.round(weeks))} weken realistisch is.${endurance}`, suggestedS };
+  const endurance = profile.enduranceShort ? ` Bouw je lange loop op (nu ${profile.longestKm.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} km).` : "";
+  if (targetS > predicted * 1.05) return { level: "ruim", label: "Voorzichtig doel", text: `${gapPct}% onder je vorm.${endurance}`, suggestedS };
+  if (targetS >= predicted * 0.99) return { level: "haalbaar", label: "Goed streefdoel", text: endurance.trim(), suggestedS: null };
+  if (targetS >= reachable) return { level: "ambitieus", label: "Ambitieus, wel haalbaar", text: `${gapPct}% boven je vorm, ${Math.round(weeks)} weken te gaan.${endurance}`, suggestedS: null };
+  return { level: "te-scherp", label: "Te scherp voor nu", text: `${gapPct}% boven je vorm, ${Math.max(0, Math.round(weeks))} weken te gaan.${endurance}`, suggestedS };
 }

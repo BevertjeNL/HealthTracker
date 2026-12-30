@@ -677,3 +677,14 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
 .p-goalfb.warning .p-goalfb-chip { background: #9c540a; }
 @media (max-width: 700px) { .p-verdicts { padding: 12px; } .p-verdicts > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .p-verdicts li strong { font-size: 19px; } }
 .p-kmtarget-note.info b { color: var(--p-ink); background: transparent; border: 1px solid var(--p-line); }
+
+/* Cijfers als tegels in plaats van zinnen */
+.p-facts { margin: 4px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px 12px; }
+.p-facts dt { color: var(--p-muted); font-size: 12px; font-weight: 700; }
+.p-facts dd { margin: 0; color: var(--p-ink); font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.k-facts { margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+.k-facts li { padding: 8px 12px; border: 1px solid var(--p-line); border-radius: 999px; background: var(--p-card); color: var(--p-ink); font-size: 14px; font-weight: 750; }
+.st-funs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.st-funs .st-card { padding: 14px; }
+.st-funs strong { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.st-funs p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; }

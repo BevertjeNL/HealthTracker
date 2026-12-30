@@ -101,7 +101,7 @@ export default async function GoalPage({ searchParams }: { searchParams: Promise
     </section>}
     {past.length > 0 && <details className="k-past"><summary>Eerdere wedstrijden ({past.length})</summary><ul>{past.map((race) => <li key={race.id}><span>{dateText(race.raceDate)} · {raceTitle(race)}</span><form action={deleteTrainingGoalAction}><input type="hidden" name="id" value={race.id} /><button type="submit" className="k-delete">Verwijder</button></form></li>)}</ul></details>}
     {plan && <>
-      <section className="g-assessment"><div><span className="c-overline">WAT JE BASIS NU TOELAAT</span><h2>{plan.level}</h2><p>{plan.assessment}</p></div><ul>{plan.evidence.map((item) => <li key={item}>{item}</li>)}</ul></section>
+      <ul className="k-facts" aria-label="Je basis">{plan.evidence.map((item) => <li key={item}>{item}</li>)}</ul>
       <section className="p-section" aria-labelledby="schema-title">
         <div className="p-section-head"><div><span className="p-overline">TRAININGSSCHEMA</span><h2 id="schema-title">Wat je wanneer loopt</h2></div></div>
         <dl className="k-paces">
@@ -112,7 +112,6 @@ export default async function GoalPage({ searchParams }: { searchParams: Promise
         </dl>
         {nearWeeks.map(renderWeek)}
         {laterWeeks.length > 0 && <details className="k-later"><summary>Alle weken tot de wedstrijd ({laterWeeks.length} meer)</summary>{laterWeeks.map(renderWeek)}</details>}
-        <p className="k-note">Tempo&apos;s per km. Gemiste training? Sla hem over, niet inhalen.</p>
       </section>
     </>}
     <footer className="c-footer">PULSE / JOUW HARDLOOPCOACH <span>Strava × Apple Health</span></footer>

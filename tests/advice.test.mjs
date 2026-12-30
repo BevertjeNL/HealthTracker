@@ -25,7 +25,7 @@ test("recovery is good inside own swing and critical on a stop alert", () => {
 test("recovery warns on a high load ratio and notes stale data", () => {
   const card = buildRecoveryAdvice({ ...base, balance: balance(1.6, "critical"), healthAgeDays: 5 });
   assert.equal(card.tone, "warning");
-  assert.ok(card.analysis.some((line) => line.includes("5 dagen oud")));
+  assert.ok(card.facts.some((fact) => fact.value === "5 dagen oud"));
 });
 
 const weights = (start, values) => values.map((value, index) => ({ date: new Date(Date.parse(`${start}T12:00:00Z`) + index * 86_400_000 * 3).toISOString().slice(0, 10), value }));
@@ -61,7 +61,7 @@ test("run advice flags too much hard running and fast volume growth", () => {
   const card = buildRunAdvice({ loads, weeks, fitness: unknown, today: "2026-10-18" });
   assert.equal(card.tone, "warning");
   assert.ok(card.tips.length <= 3 && card.tips.length >= 1);
-  assert.ok(card.analysis.some((line) => line.includes("100% meer")));
+  assert.ok(card.facts.some((fact) => fact.value === "+100%"));
 });
 
 test("run advice suggests a tempo run after four easy weeks", () => {
