@@ -47,6 +47,19 @@ De meeste Strava-runs bevatten aanvankelijk alleen de samenvatting. Het detail w
 
 De adviezen zijn observaties uit persoonlijke data. Ze zijn geen medische diagnose.
 
+### Kleuren bij je runs
+
+| Waar | Kleur | Betekenis |
+|---|---|---|
+| Streep in de lijst en kop van de runpagina | groen | bevestigde wedstrijd |
+| | koraalrood | op naam herkend als wedstrijd, nog niet bevestigd |
+| | blauw / paars / oranje | rustig / lange duur / interval |
+| Halve-marathontijd | goud | echt gelopen, uit je kilometertijden |
+| | paars | schatting (vanaf 18 km) |
+| Staven per kilometer | groen / blauw / oranje | sneller dan, rond of trager dan je gemiddelde |
+
+Onder 18 km toont Pulse geen halve-marathontijd: dat zou gissen zijn.
+
 ## Aanstaande wijziging: nieuw Strava API-adres (begin 2027)
 
 Strava verhuist de data-API naar `https://v3.api.strava.com`. De datum is nog niet bekend; Strava meldt die zelf. Het eerder aangekondigde adres `https://api-v3.strava.com` (vanaf 4 januari 2027) is ingetrokken en mag niet gebruikt worden.
@@ -272,6 +285,9 @@ Controleer daarna GitHub Actions, de Vercel-deployment, de publieke URL, de `mai
 
 | PR | Wijziging |
 |---|---|
+| #69 | Bevestigde wedstrijden in groen, rustige runs in blauw |
+| #68 | Halve-marathonschatting pas vanaf 18 km, echte tijd in goud |
+| #67 | Halve-marathontijd ook voor nieuwe runs; runanalyse met gekleurde kop, kilometerstaven, hartslagzones en badges |
 | #61 | Eenvoudiger dashboard, advies over herstel, gewicht en runs, maandkalender, wedstrijdnamen en nieuw icoon |
 | #60 | Intervaltrainingen herkend uit Watch-rondes en per herhaling beoordeeld |
 | #58–59 | Persoonlijke records per afstand met grafiek op Cijfers |
