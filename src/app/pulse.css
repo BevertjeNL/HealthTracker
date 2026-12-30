@@ -606,3 +606,31 @@ a.p-tile:hover, a.p-metric:hover { transform: translateY(-2px); box-shadow: 0 12
   .k-strip-day span { font-size: 10.5px; }
   .k-panel { padding: 20px 18px; }
 }
+
+/* ---------- training schedule on the calendar page ---------- */
+.k-paces { margin: 0 0 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.k-paces div { padding: 12px 14px; border-radius: 16px; color: #ffffff; background: #2f6cc4; }
+.k-paces .race { background: #117a3c; }
+.k-paces .threshold { background: #9c540a; }
+.k-paces .interval { background: #b8362f; }
+.k-paces dt { font-size: 12px; font-weight: 700; }
+.k-paces dd { margin: 2px 0 0; font-size: 19px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.k-week { margin-top: 18px; }
+.k-week h3 { margin: 0 0 8px; color: var(--p-ink); font-size: 17px; letter-spacing: -.02em; }
+.k-week ol { margin: 0; padding: 0; display: grid; gap: 8px; list-style: none; }
+.k-week li { padding: 14px 16px; border: 1px solid var(--p-line); border-left: 6px solid #3979d4; border-radius: 16px; background: #ffffff; }
+.k-week li.quality { border-left-color: #d9475c; }
+.k-week li.long { border-left-color: #7457d8; }
+.k-week li.race { border-left-color: #16a34a; }
+.k-week li div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.k-week li b { color: var(--p-muted); font-size: 13px; }
+.k-week li strong { color: var(--p-ink); font-size: 16px; }
+.k-week li p { margin: 6px 0 0; color: var(--p-text); font-size: 14.5px; line-height: 1.55; }
+@media (max-width: 700px) { .k-paces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.k-later { margin-top: 18px; }
+.k-later summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--p-ink); font-weight: 700; }
+.p-goalfb { margin-bottom: 14px; padding: 20px; border: 1px solid var(--p-line); border-left: 6px solid #16a34a; border-radius: 18px; background: #ffffff; }
+.p-goalfb.warning { border-left-color: #d98309; }
+.p-goalfb h3 { margin: 4px 0 10px; color: var(--p-ink); font-size: 21px; }
+.p-goalfb ul { margin: 0; padding-left: 18px; color: var(--p-text); font-size: 15px; line-height: 1.55; }
+.p-goalfb p { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--p-line); color: var(--p-ink); font-size: 14.5px; line-height: 1.55; }

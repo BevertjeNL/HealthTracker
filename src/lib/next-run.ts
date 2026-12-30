@@ -40,8 +40,8 @@ function inLabel(offset: number) {
 
 /**
  * De eerstvolgende run: vandaag als het kan, anders de eerste dag waarop rust, belasting, herstel en
- * lichaamssignalen samen weer een loop toestaan. Met een actief wedstrijdschema bepaalt het schema de inhoud,
- * maar nooit een dag die te vroeg is of een zware sessie terwijl je lichaam om rust vraagt.
+ * lichaamssignalen samen weer een loop toestaan. Met een actief wedstrijdschema bepaalt het schema
+ * dag en inhoud, zodat Vandaag en Kalender altijd hetzelfde zeggen.
  */
 export function buildNextRun({ runs, coach, body, planDays }: NextRunInput): NextRun {
   const today = coach.today;
@@ -78,24 +78,19 @@ export function buildNextRun({ runs, coach, body, planDays }: NextRunInput): Nex
 
   let date = addDays(today, offset);
   let source: NextRun["source"] = "coach";
-  // 3. Actief schema: neem de eerstvolgende geplande training op of na die dag, tenzij ze te zwaar is voor je lichaam nu.
-  if (planDays?.length) {
-    const planned = planDays.find((day) => day.date >= date && day.tone !== "rest" && day.status === "planned");
-    if (planned) {
-      const heavy = planned.tone === "quality" || planned.tone === "long";
-      if (!(easyOnly && heavy && daysBetween(planned.date, date) <= 1)) {
-        offset = daysBetween(planned.date, today);
-        date = planned.date;
-        source = "schema";
-        found = { title: planned.title, detail: planned.detail, kind: planned.tone === "quality" ? "quality" : planned.tone === "long" ? "long" : "easy" };
-      }
-    }
+  // 3. Met een wedstrijdschema is het schema de waarheid: het heeft je runs, rustdagen en signalen al verwerkt.
+  const planned = planDays?.find((day) => (ranToday ? day.date > today : day.date >= today) && day.tone !== "rest" && day.status === "planned");
+  if (planned) {
+    offset = daysBetween(planned.date, today);
+    date = planned.date;
+    source = "schema";
+    found = { title: planned.title, detail: planned.detail, kind: planned.tone === "quality" || planned.tone === "race" ? "quality" : planned.tone === "long" ? "long" : "easy" };
   }
 
   // Alleen wat de dag bepaalt. Belasting, HRV en slaap staan met cijfers elders op het dashboard.
   const basis: string[] = [];
   const needed = lastAnalysis ? restDaysAfter(lastAnalysis) : 0;
-  if (last && lastAge != null && needed > 0 && lastAge < needed && offset > 0) basis.push(`${km(Math.round((last.distanceM ?? 0) / 100) / 10)} km ${lastKind ? KIND_LABEL[lastKind].toLowerCase() : ""} vraagt ${needed} rustdagen`.replace(/\s+/g, " "));
+  if (source === "coach" && last && lastAge != null && needed > 0 && lastAge < needed && offset > 0) basis.push(`${km(Math.round((last.distanceM ?? 0) / 100) / 10)} km ${lastKind ? KIND_LABEL[lastKind].toLowerCase() : ""} vraagt ${needed} rustdagen`.replace(/\s+/g, " "));
   if (score != null && score < 58) basis.push(`Herstel ${score}/100, onder je basis`);
   if (loadPct != null && loadPct > 30) basis.push(`Weekbelasting ${loadPct}% boven je basis`);
   if (body.alertLevel !== "ok") basis.push("Lichaamssignalen wijken af");

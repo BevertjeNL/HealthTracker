@@ -46,18 +46,12 @@ test("a rested day with no run today advises running today", () => {
   assert.ok(result.offset <= 1);
 });
 
-test("an active plan supplies the session but not before the earliest allowed day", () => {
-  const planDays = [0, 1, 2, 3, 4].map((offset) => ({ date: `2026-11-${14 + offset}`, title: offset === 2 ? "Drempel" : "Plan", detail: "10 min inlopen · 2 × 8 min op tempo · 10 min uitlopen", tone: offset === 2 ? "quality" : "easy", status: offset === 0 ? "run-recorded" : "planned", actualKm: null }));
+test("with a schedule the dashboard shows exactly its first open session", () => {
+  const planDays = [0, 1, 2, 3, 4].map((offset) => ({ date: `2026-11-${14 + offset}`, title: offset === 2 ? "Drempel" : "Plan", detail: "10 min inlopen · 2 × 8 min op tempo · 10 min uitlopen", tone: offset < 2 ? "rest" : "quality", status: offset === 0 ? "run-recorded" : "planned", actualKm: null }));
   const result = next(history, okBody, planDays);
   assert.equal(result.source, "schema");
-  assert.ok(result.date >= "2026-11-16");
-});
-
-test("a heavy plan session right after the earliest day becomes an easy run when the body asks for rest", () => {
-  const planDays = [{ date: "2026-11-17", title: "Drempel", detail: "x", tone: "quality", status: "planned", actualKm: null }];
-  const result = next(history, { alertLevel: "let-op", alertSignals: ["HRV 15% onder je basis"], hrvDeltaPct: -15, rhrDeltaPct: 0 }, planDays);
-  assert.equal(result.source, "coach");
-  assert.notEqual(result.kind, "quality");
+  assert.equal(result.date, "2026-11-16");
+  assert.equal(result.title, "Drempel");
 });
 
 test("no runs at all gives an easy start, not a crash", () => {
