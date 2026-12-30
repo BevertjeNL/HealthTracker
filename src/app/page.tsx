@@ -9,6 +9,7 @@ import { DataRefreshButton } from "@/components/DataRefreshButton";
 import { RunDetailLoader } from "@/components/RunDetailLoader";
 import { RunTypeChoice } from "@/components/RunTypeChoice";
 import { RunLessonCard } from "@/components/RunLessonCard";
+import { WatchSteps } from "@/components/WatchSteps";
 import { WeekStrip } from "@/components/WeekStrip";
 import { db } from "@/db";
 import { activities, healthMetrics, trainingGoals } from "@/db/schema";
@@ -41,7 +42,7 @@ export default async function Home() {
   const last = coach.lastRun;
   const goalFeedback = last && goal ? buildGoalFeedback(last, goal, planDays, now) : null;
   const nextRun = buildNextRun({ runs, coach, body: { alertLevel: body.alert.level, alertSignals: body.alert.signals, hrvDeltaPct: body.trends.hrvMs.deltaPct, rhrDeltaPct: body.trends.restingHeartRate.deltaPct }, planDays: goal ? planDays : null });
-  const watchSteps = watchWorkout(nextRun.detail);
+  const watchSteps = nextRun.watch ? null : watchWorkout(nextRun.detail);
   const stale = coach.healthAgeDays == null || coach.healthAgeDays > 1;
 
   const latestAnalysis = last ? toAnalysisRun(last) : null;
@@ -62,6 +63,7 @@ export default async function Home() {
           <h2>{nextRun.title}</h2>
           <p className="p-decision-do">{nextRun.detail}</p>
           {nextRun.basis.length > 0 && <ul className="p-decision-basis" aria-label="Waarop dit advies steunt">{nextRun.basis.map((item) => <li key={item}>{item}</li>)}</ul>}
+          {nextRun.watch && <WatchSteps plan={nextRun.watch} />}
           {watchSteps && <details className="p-watch"><summary>Zet dit op je Apple Watch</summary><ol>{watchSteps.map((step) => <li key={step}>{step}</li>)}</ol></details>}
         </article>
       </section>
