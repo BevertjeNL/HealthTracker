@@ -58,13 +58,13 @@ export function buildGoalFeedback(run: Activity, goal: TrainingGoal, planDays: P
     }
   } else if (kind === "long" || distanceKm >= raceKm * 0.65) {
     const share = Math.round((distanceKm / raceKm) * 100);
-    const tooFast = pace < paces.easyFast - 5 && atTarget < splits.length * 0.6;
+    const tooFast = pace < paces.easyFast - 10 && atTarget < splits.length * 0.6;
     headline = tooFast ? "Lange loop te hard voor een duurtraining" : distanceKm >= raceKm * 0.8 ? "Je uithoudingsvermogen is er" : "Goede stap in afstand";
     if (tooFast) tone = "warning";
     points.push(`${km1(distanceKm)} km (${share}% van je wedstrijdafstand) op ${paceText(pace)}/km.`);
     points.push(atTarget > 0 ? `${atTarget} kilometers op wedstrijdtempo (${paceText(paces.race)}/km).` : `Rustig is ${paceText(paces.easyFast)}–${paceText(paces.easySlow)}/km; wedstrijdtempo komt in de blokken uit het schema.`);
   } else {
-    const tooFast = pace < paces.easyFast - 5;
+    const tooFast = pace < paces.easyFast - 10;
     headline = tooFast ? "Rustige loop te snel" : "Rustig gelopen, zoals bedoeld";
     if (tooFast) tone = "warning";
     points.push(`${km1(distanceKm)} km op ${paceText(pace)}/km; rustig is voor jouw doel ${paceText(paces.easyFast)}–${paceText(paces.easySlow)}/km.`);

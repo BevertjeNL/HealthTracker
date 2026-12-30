@@ -8,19 +8,29 @@ const paceOf = (unit: PaceUnit) => unit.timeS / (unit.distanceM / 1000);
 const MIN_SPREAD_SEC = 40;
 const STEADY_SEC = 7;
 
-export function buildKmBars(units: PaceUnit[]): KmBar[] {
+/** Bar height for a pace; the target pace (if any) is part of the scale so its line always fits. */
+function kmScale(units: PaceUnit[], targetSec: number | null) {
+  const paces = units.filter((unit) => unit.distanceM >= 300 && unit.timeS > 0).map(paceOf);
+  if (targetSec != null) paces.push(targetSec);
+  const slowest = Math.max(...paces);
+  const spread = Math.max(MIN_SPREAD_SEC, slowest - Math.min(...paces));
+  return (paceSec: number) => Math.round(35 + 65 * ((slowest - paceSec) / spread));
+}
+
+/** Where the dashed target-pace line sits, in the same percentages as the bars. */
+export const targetLinePct = (units: PaceUnit[], targetSec: number) => kmScale(units, targetSec)(targetSec);
+
+export function buildKmBars(units: PaceUnit[], targetSec: number | null = null): KmBar[] {
   // Een restje van een paar honderd meter geeft een onbetrouwbaar tempo.
   const list = units.filter((unit) => unit.distanceM >= 300 && unit.timeS > 0);
   const full = list.filter((unit) => !unit.partial);
   if (full.length < 3) return [];
   const average = full.reduce((sum, unit) => sum + unit.timeS, 0) / (full.reduce((sum, unit) => sum + unit.distanceM, 0) / 1000);
-  const paces = list.map(paceOf);
-  const slowest = Math.max(...paces);
-  const spread = Math.max(MIN_SPREAD_SEC, slowest - Math.min(...paces));
+  const height = kmScale(units, targetSec);
   return list.map((unit) => {
     const paceSec = paceOf(unit);
     const delta = paceSec - average;
-    return { label: unit.label, paceSec, pace: formatPaceSec(paceSec), hr: unit.hr, heightPct: Math.round(35 + 65 * ((slowest - paceSec) / spread)), tone: delta <= -STEADY_SEC ? "fast" : delta >= STEADY_SEC ? "slow" : "steady", partial: unit.partial };
+    return { label: unit.label, paceSec, pace: formatPaceSec(paceSec), hr: unit.hr, heightPct: height(paceSec), tone: delta <= -STEADY_SEC ? "fast" : delta >= STEADY_SEC ? "slow" : "steady", partial: unit.partial };
   });
 }
 

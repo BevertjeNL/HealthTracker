@@ -436,6 +436,18 @@
 .p-goalfb { border-left: 6px solid #99e9b7; background: #1b201d; }
 .p-goalfb.warning { border-left-color: #efbe79; }
 .k-week .p-watch { background: #1d221f; }
+.p-verdicts { background: #1b201d; }
+.p-verdicts header { background: #128340; }
+.p-verdicts header.warn { background: #a2570a; }
+.p-verdicts > ul li { border-top: 6px solid #99e9b7; }
+.p-verdicts > ul li.warn { border-top-color: #e9ba78; }
+.p-verdicts > ul li.bad { border-top-color: #dc8883; }
+.p-verdicts li em { background: #128340; }
+.p-verdicts li.warn em { background: #a2570a; }
+.p-kmtarget-note b { background: #128340; }
+.p-kmtarget-note.warn b { background: #a2570a; }
+.p-goalfb-chip { background: #128340; }
+.p-goalfb.warning .p-goalfb-chip { background: #a2570a; }
 @media (max-width: 899px) { .p-nav { border-bottom: 1px solid rgba(224, 242, 235, 0.08); background: rgba(30, 36, 33, 0.8); } }
 @media (max-width: 899px) { .p-tabbar { border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(27, 32, 29, 0.74); } }
 @media (max-width: 899px) { .p-tabbar a[aria-current="page"] { background: rgba(255, 255, 255, 0.09); } }
