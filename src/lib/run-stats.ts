@@ -189,6 +189,13 @@ function funFacts(items: Item[], totalKm: number, totalTimeS: number, totalElev:
   };
 }
 
+/** One calendar year (Amsterdam) for the wrap-up: its runs and the moment to look back from. */
+export function yearSlice(runs: StatRun[], year: number, now = new Date()) {
+  const own = runs.filter((run) => localDay(run.startDate).startsWith(`${year}-`));
+  const current = Number(localDay(now).slice(0, 4)) === year;
+  return { runs: own, now: current ? now : new Date(`${year}-12-31T22:00:00Z`), current };
+}
+
 export function buildRunStats(runs: StatRun[], now = new Date()) {
   const items: Item[] = runs
     .filter((run) => (run.distanceM ?? 0) > 0 && run.startDate.getTime() <= now.getTime())

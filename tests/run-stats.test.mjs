@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildPersonalRecords, buildRunStats, weekdayIndex } from "../src/lib/run-stats.ts";
+import { buildPersonalRecords, buildRunStats, weekdayIndex, yearSlice } from "../src/lib/run-stats.ts";
 
 const run = (iso, km, extra = {}) => ({ startDate: new Date(iso), distanceM: km * 1000, movingTimeS: km * 360, elevationGainM: 10, avgPaceMinPerKm: 6, name: "Run", ...extra });
 const NOW = new Date("2026-10-17T10:00:00Z"); // a Saturday
@@ -151,4 +151,14 @@ test("personal records: next milestone and progress since the first attempt", ()
 test("no milestone is offered once the record beats the fastest one listed", () => {
   const prs = buildPersonalRecords([withEfforts("2026-03-01T08:00:00Z", [["1k", 150]])], NOW);
   assert.equal(prs[0].target, null);
+});
+
+test("a year slice keeps Amsterdam calendar years and looks back from the end of a finished year", () => {
+  const runs = [run("2025-12-31T23:30:00Z", 5), run("2026-03-01T08:00:00Z", 10), run("2025-06-01T08:00:00Z", 8)];
+  const slice = yearSlice(runs, 2026, new Date("2026-10-18T12:00:00Z"));
+  assert.equal(slice.runs.length, 2); // 00:30 on 1 January in Amsterdam belongs to 2026
+  assert.equal(slice.current, true);
+  const past = yearSlice(runs, 2025, new Date("2026-10-18T12:00:00Z"));
+  assert.equal(past.runs.length, 1);
+  assert.equal(buildRunStats(past.runs, past.now).todayText, "2025-12-31");
 });
